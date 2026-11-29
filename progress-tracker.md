@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:54 UTC+8 — Ticket 015 completed (atomic claim pickup; Mandatory Test #4 green).
+**Last updated:** 2026-11-29 17:56 UTC+8 — Ticket 016 completed (claim release back to queue; Mandatory Tests #6 & #7 green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [016](tickets/016-release-claim.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [017](tickets/017-manager-reassign-officers-list-and-assignment-history.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -52,7 +52,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 013 | Withdraw claim | ✅ | `POST /api/claims/{id}/withdraw` (`WithdrawClaimRequest` reason 5–1000 chars, atomic conditional withdraw on `claimant_id` + `PENDING_ASSIGNMENT`, sets `withdrawal_reason`/`withdrawn_at`, audit `CLAIM_WITHDRAWN`); `WithdrawClaimIT` (4, incl. Mandatory Tests #8 & #9) green |
 | 014 | Shared queue | ✅ | `GET /api/assignments/queue` (`AssignmentController`/`AssignmentService` delegating to `ClaimService.listPendingQueue`, `PENDING_ASSIGNMENT` only, oldest-first `createdAt ASC`, `type`/`market` filters, pagination); `AssignmentQueueIT` (2, incl. Mandatory Test #3) green |
 | 015 | Atomic pickup | ✅ | `ClaimAssignmentRepository`, `POST /api/claims/{id}/assign` (ADR-0005 conditional UPDATE via `ClaimLifecycleService.pickUpAtomically`, `ACTIVE` assignment row + partial-index 409 fallback, same-tx `CLAIM_ASSIGNED` audit); `AssignmentServiceTest` (1) + `ConcurrentPickupIT` (2, incl. Mandatory Test #4 with 2 threads + `CountDownLatch`) green |
-| 016 | Release claim | ⏳ | |
+| 016 | Release claim | ✅ | `POST /api/claims/{id}/release` (`ReleaseClaimRequest` reason 5–1000 chars, officer-own + `UNDER_REVIEW` only per OQ-03, returns to `PENDING_ASSIGNMENT` with null officer, marks assignment `RELEASED` with reason/timestamp, audit `CLAIM_RELEASED`); `ClaimAssignmentTest` (2) + `ReleaseClaimIT` (3, incl. Mandatory Tests #6 & #7) green |
 | 017 | Manager reassign + officers list + assignment history | ⏳ | |
 | 018 | Documents upload / list / download | ⏳ | |
 | 019 | Request and respond to information | ⏳ | |
@@ -96,8 +96,8 @@ None.
 | 3 Officer sees queue | ✅ passing (`AssignmentQueueIT.officerSeesSharedPendingQueue`) |
 | 4 Concurrent pickup — one winner | ✅ passing (`ConcurrentPickupIT.onlyOneOfTwoConcurrentPickupsSucceeds`) |
 | 5 Manager approves/rejects any | ⏳ |
-| 6 Officer releases own with reason | ⏳ |
-| 7 Released → PENDING_ASSIGNMENT | ⏳ |
+| 6 Officer releases own with reason | ✅ passing (`ReleaseClaimIT.officerReleasesOwnClaimWithReason`) |
+| 7 Released → PENDING_ASSIGNMENT | ✅ passing (`ReleaseClaimIT.releasedClaimReturnsToPendingAssignment`) |
 | 8 Claimant withdraws pending | ✅ passing (`WithdrawClaimIT.claimantWithdrawsPendingClaim`) |
 | 9 Can't withdraw assigned | ✅ passing (`WithdrawClaimIT.claimantCannotWithdrawAssignedClaim`) |
 | 10 Invalid transitions rejected | 🔄 unit matrix done (`ClaimStateMachineTest`: 228 tests); API-level IT in 020 |
