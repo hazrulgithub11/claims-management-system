@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:45 UTC+8 — Ticket 011 completed (claim submission + markets config).
+**Last updated:** 2026-11-29 17:48 UTC+8 — Ticket 012 completed (role-scoped claim listing and detail view; Mandatory Test #1 green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [012](tickets/012-list-and-view-claims-role-scoped.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [013](tickets/013-withdraw-claim.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -48,7 +48,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 009 | Audit module | ✅ | `AuditAction` (12 spec actions), append-only `AuditLogRepository` (`Repository<AuditLog, Long>`), `AuditService` (`@Transactional(MANDATORY)` + `findForClaim`); `AuditModuleIT` (4) proving jsonb persistence, rollback atomicity, mandatory tx & no delete/update methods |
 | 010 | Claim domain and state machine | ✅ | `ClaimStatus` helpers, role-aware `ClaimTransition` (incl. OQ-01 manager override), `Claim` domain mutation methods, `AllowedActionsCalculator`, `ClaimRepository` (sequence + atomic conditional updates), `ClaimLifecycleService`; `ClaimStateMachineTest` (228) + `AllowedActionsCalculatorTest` (4) + `ClaimLifecycleServiceIT` (1) green |
 | 011 | Submit claim + markets config | ✅ | `MarketsConfigController` (`GET /api/config/markets`), `ClaimController`/`ClaimService` (`POST /api/claims`), `ClaimReferenceGenerator`, `ClaimResponseMapper` (OQ-10 masking + `allowedActions`), field-level `BadRequestException`; `ClaimReferenceGeneratorTest` (2) + `CreateClaimRequestValidationTest` (2) + `ClaimResponseMapperTest` (1) + `ClaimSubmissionIT` (5) green |
-| 012 | List and view claims (role-scoped) | ⏳ | |
+| 012 | List and view claims (role-scoped) | ✅ | `GET /api/claims` (role scoping, `status`/`type`/`market`/`q`/`officerId`/`scope` filters, whitelisted `sort`, `size` cap 100, `PageResponse<ClaimSummaryResponse>`) + `GET /api/claims/{id}` (claimant non-owner 404, officer non-assigned/non-queue 403 `CLAIM_NOT_ASSIGNED_TO_YOU`, manager all); `ClaimServicePaginationAndSortTest` (2) + `ClaimAccessIT` (4, incl. Mandatory Test #1) green |
 | 013 | Withdraw claim | ⏳ | |
 | 014 | Shared queue | ⏳ | |
 | 015 | Atomic pickup | ⏳ | |
@@ -91,7 +91,7 @@ None.
 
 | Mandatory test (see [code-standards.md §8.2](code-standards.md#82-mandatory-tests-confirmed-owner--must-all-exist-and-pass)) | Status |
 |---|---|
-| 1 Claimant can't access another's claim | ⏳ not written |
+| 1 Claimant can't access another's claim | ✅ passing (`ClaimAccessIT.claimantCannotReadAnotherClaimantsClaim`) |
 | 2 Officer can't process another's claim | ⏳ |
 | 3 Officer sees queue | ⏳ |
 | 4 Concurrent pickup — one winner | ⏳ |

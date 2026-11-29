@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,5 +108,16 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public List<User> findActiveOfficers() {
 		return userRepository.findByRoleAndActiveTrueOrderByNameAsc(UserRole.OFFICER);
+	}
+
+	/**
+	 * Returns ids of users whose name contains the given substring (case-insensitive) for staff claim search.
+	 */
+	@Transactional(readOnly = true)
+	public Set<Long> findIdsByNameContainingIgnoreCase(String query) {
+		if (query == null || query.isBlank()) {
+			return Set.of();
+		}
+		return userRepository.findIdsByNameContainingIgnoreCase(query.trim());
 	}
 }
