@@ -25,7 +25,8 @@ export function formatDate(value: string | null | undefined): string {
   if (!value) {
     return '—'
   }
-  const date = new Date(value)
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value)
+  const date = new Date(isDateOnly ? `${value}T00:00:00Z` : value)
   if (Number.isNaN(date.getTime())) {
     return value
   }
@@ -33,6 +34,7 @@ export function formatDate(value: string | null | undefined): string {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
+    ...(isDateOnly ? { timeZone: 'UTC' } : {}),
   }).format(date)
 }
 

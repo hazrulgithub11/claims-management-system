@@ -90,6 +90,31 @@ function parseFieldErrors(value: unknown): FieldValidationError[] | undefined {
   return parsed.length > 0 ? parsed : undefined
 }
 
+export const CONFLICT_ERROR_CODES = new Set<string>([
+  'CLAIM_ALREADY_ASSIGNED',
+  'INVALID_STATE_TRANSITION',
+  'CONCURRENT_MODIFICATION',
+  'DOCUMENTS_LOCKED',
+  'DOCUMENT_LIMIT_REACHED',
+])
+
+export function isConflictError(error: unknown): boolean {
+  const problem = parseProblem(error)
+  return problem.status === 409 || CONFLICT_ERROR_CODES.has(problem.code)
+}
+
+export function isForbiddenOrNotFoundError(error: unknown): boolean {
+  const problem = parseProblem(error)
+  return (
+    problem.status === 403 ||
+    problem.status === 404 ||
+    problem.code === 'FORBIDDEN' ||
+    problem.code === 'CLAIM_NOT_ASSIGNED_TO_YOU' ||
+    problem.code === 'CLAIM_NOT_FOUND' ||
+    problem.code === 'DOCUMENT_NOT_FOUND'
+  )
+}
+
 export function parseProblem(error: unknown): ProblemDetail {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 0

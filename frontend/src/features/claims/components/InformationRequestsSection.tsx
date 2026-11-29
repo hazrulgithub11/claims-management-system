@@ -46,7 +46,11 @@ import {
   MAX_DOCUMENTS_PER_CLAIM,
   validateDocumentFile,
 } from '@/features/documents/validation'
-import { parseProblem } from '@/lib/api'
+import {
+  isConflictError,
+  isForbiddenOrNotFoundError,
+  parseProblem,
+} from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -209,20 +213,33 @@ export function InformationRequestsSection({
         } catch (uploadError: unknown) {
           const problem = parseProblem(uploadError)
           setSubmitProgress(null)
-          setServerError(
-            `Failed to upload "${newFiles[i].name}": ${problem.detail}`,
-          )
+          const errorDetail = `Failed to upload "${newFiles[i].name}": ${problem.detail}`
+          setServerError(errorDetail)
+          toast.error(errorDetail)
           if (uploadedIds.length > 0) {
             setSelectedExistingDocIds((prev) => [
               ...new Set([...prev, ...uploadedIds]),
             ])
             setNewFiles((prev) => prev.slice(i))
+          }
+          if (
+            uploadedIds.length > 0 ||
+            isConflictError(uploadError) ||
+            isForbiddenOrNotFoundError(uploadError)
+          ) {
             void queryClient.invalidateQueries({
               queryKey: documentKeys.list(claimId),
             })
             void queryClient.invalidateQueries({
+              queryKey: claimKeys.detail(claimId),
+            })
+            void queryClient.invalidateQueries({
+              queryKey: claimKeys.infoRequests(claimId),
+            })
+            void queryClient.invalidateQueries({
               queryKey: claimKeys.timeline(claimId),
             })
+            void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
           }
           return
         }
@@ -248,6 +265,7 @@ export function InformationRequestsSection({
       setSubmitProgress(null)
       const problem = parseProblem(respondError)
       setServerError(problem.detail)
+      toast.error(problem.detail)
       if (uploadedIds.length > 0) {
         setSelectedExistingDocIds((prev) => [
           ...new Set([...prev, ...uploadedIds]),

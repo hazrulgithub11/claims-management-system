@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { claimKeys } from '@/features/claims/queries'
 import { listDocuments, uploadDocument } from '@/features/documents/api'
+import { isConflictError, isForbiddenOrNotFoundError } from '@/lib/api'
 
 export const documentKeys = {
   list: (claimId: number) => claimKeys.documents(claimId),
@@ -33,6 +34,20 @@ export function useUploadDocument(claimId: number) {
       void queryClient.invalidateQueries({
         queryKey: claimKeys.timeline(claimId),
       })
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        void queryClient.invalidateQueries({
+          queryKey: documentKeys.list(claimId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: claimKeys.detail(claimId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: claimKeys.timeline(claimId),
+        })
+        void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      }
     },
   })
 }

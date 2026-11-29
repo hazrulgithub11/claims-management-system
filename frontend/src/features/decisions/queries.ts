@@ -11,6 +11,7 @@ import type {
   RejectClaimRequest,
   SettleClaimRequest,
 } from '@/features/decisions/types'
+import { isConflictError, isForbiddenOrNotFoundError } from '@/lib/api'
 
 function invalidateAfterDecision(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -40,6 +41,11 @@ export function useApproveClaim(claimId: number) {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
       invalidateAfterDecision(queryClient, claimId)
     },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateAfterDecision(queryClient, claimId)
+      }
+    },
   })
 }
 
@@ -52,6 +58,11 @@ export function useRejectClaim(claimId: number) {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
       invalidateAfterDecision(queryClient, claimId)
     },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateAfterDecision(queryClient, claimId)
+      }
+    },
   })
 }
 
@@ -63,6 +74,11 @@ export function useSettleClaim(claimId: number) {
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
       invalidateAfterDecision(queryClient, claimId)
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateAfterDecision(queryClient, claimId)
+      }
     },
   })
 }

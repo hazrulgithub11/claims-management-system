@@ -120,7 +120,9 @@ export function OfficerAssessmentPage() {
   if (claimQuery.isError || !claimQuery.data) {
     const problem = parseProblem(claimQuery.error)
     const isForbidden =
-      problem.status === 403 || problem.code === 'CLAIM_NOT_ASSIGNED_TO_YOU'
+      problem.status === 403 ||
+      problem.code === 'CLAIM_NOT_ASSIGNED_TO_YOU' ||
+      problem.code === 'FORBIDDEN'
     const isNotFound =
       problem.status === 404 || problem.code === 'CLAIM_NOT_FOUND'
 

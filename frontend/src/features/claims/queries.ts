@@ -22,6 +22,7 @@ import type {
   RespondInformationRequest,
   WithdrawClaimRequest,
 } from '@/features/claims/types'
+import { isConflictError, isForbiddenOrNotFoundError } from '@/lib/api'
 
 export const claimKeys = {
   all: ['claims'] as const,
@@ -97,6 +98,26 @@ export function useSubmitClaim() {
   })
 }
 
+function invalidateClaimConflictState(
+  queryClient: ReturnType<typeof useQueryClient>,
+  claimId: number,
+): void {
+  void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
+  void queryClient.invalidateQueries({
+    queryKey: claimKeys.infoRequests(claimId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: claimKeys.documents(claimId),
+  })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.timeline(claimId) })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+  void queryClient.invalidateQueries({ queryKey: ['assignments', 'queue'] })
+  void queryClient.invalidateQueries({
+    queryKey: ['assignments', 'history', claimId],
+  })
+  void queryClient.invalidateQueries({ queryKey: ['management'] })
+}
+
 export function useWithdrawClaim(claimId: number) {
   const queryClient = useQueryClient()
 
@@ -110,7 +131,13 @@ export function useWithdrawClaim(claimId: number) {
         queryKey: claimKeys.timeline(claimId),
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['assignments', 'queue'] })
       void queryClient.invalidateQueries({ queryKey: ['management'] })
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateClaimConflictState(queryClient, claimId)
+      }
     },
   })
 }
@@ -132,6 +159,11 @@ export function useRequestInformation(claimId: number) {
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
       void queryClient.invalidateQueries({ queryKey: ['management'] })
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateClaimConflictState(queryClient, claimId)
+      }
     },
   })
 }
@@ -156,6 +188,11 @@ export function useRespondInformation(claimId: number) {
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
       void queryClient.invalidateQueries({ queryKey: ['management'] })
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateClaimConflictState(queryClient, claimId)
+      }
     },
   })
 }

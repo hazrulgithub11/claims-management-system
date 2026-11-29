@@ -191,4 +191,25 @@ class SecurityConfigIT extends AbstractIntegrationTest {
 		assertThat(passwordEncoder.matches("StrongPassword123!", hash)).isTrue();
 		assertThat(passwordEncoder.matches("WrongPassword", hash)).isFalse();
 	}
+
+	@Test
+	void openApiAndSwaggerUiAreNotExposedOutsideDevProfile() throws Exception {
+		// Unauthenticated callers are rejected with 401 ProblemDetail (not permitted publicly).
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+		mockMvc.perform(get("/swagger-ui.html"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+		// Even with a valid token, springdoc endpoints are disabled outside the dev profile (404).
+		String managerToken = jwtTokenService.issue(30L, "manager@example.test", "Manager", UserRole.MANAGER)
+				.accessToken();
+		mockMvc.perform(get("/v3/api-docs")
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
+				.andExpect(status().isNotFound());
+	}
 }

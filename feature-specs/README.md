@@ -35,7 +35,11 @@ Common DTO used by several specs — `ClaimDetailResponse` (defined once here):
   "settlementAmount": null,
   "claimant": { "id": 7, "name": "Demo Claimant" },
   "currentOfficer": { "id": 3, "name": "Officer One" },
+  "withdrawalReason": null,
+  "withdrawnAt": null,
+  "settledAt": null,
   "openInformationRequest": null,
+  "decision": null,
   "allowedActions": ["REQUEST_INFORMATION", "APPROVE", "REJECT", "RELEASE"],
   "createdAt": "2026-11-21T02:15:00Z",
   "updatedAt": "2026-11-22T08:00:00Z"

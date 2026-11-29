@@ -97,25 +97,41 @@ export function ClaimantClaimDetailPage() {
 
   if (claimQuery.isError || !claimQuery.data) {
     const problem = parseProblem(claimQuery.error)
+    const isForbidden =
+      problem.status === 403 || problem.code === 'FORBIDDEN'
     const isNotFound =
       problem.status === 404 || problem.code === 'CLAIM_NOT_FOUND'
 
     return (
       <div className="space-y-6">
         <PageHeader
-          title={isNotFound ? 'Claim Not Found' : 'Unable to Load Claim'}
+          title={
+            isForbidden
+              ? 'Access Restricted'
+              : isNotFound
+                ? 'Claim Not Found'
+                : 'Unable to Load Claim'
+          }
           backTo={{ label: 'Back to My Claims', to: '/claimant/claims' }}
         />
         <ErrorState
           error={claimQuery.error}
-          title={isNotFound ? 'Claim not found' : undefined}
+          title={
+            isForbidden
+              ? 'Access restricted'
+              : isNotFound
+                ? 'Claim not found'
+                : undefined
+          }
           description={
-            isNotFound
-              ? 'This claim does not exist or you do not have access to view it.'
-              : undefined
+            isForbidden
+              ? 'You do not have permission to view this claim.'
+              : isNotFound
+                ? 'This claim does not exist or you do not have access to view it.'
+                : undefined
           }
           onRetry={
-            isNotFound
+            isForbidden || isNotFound
               ? undefined
               : () => {
                   void claimQuery.refetch()

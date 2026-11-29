@@ -51,7 +51,7 @@ Processing-time metrics are `null` when there are no decisions in the period (ne
 ## 6. API
 
 ### `GET /api/management/liability-exposure` — MANAGER
-Query: `groupBy` = `none` (default) | `market` | `claimType`.
+Query: `groupBy` = `none` (default) | `market` | `claimType`, optional filters `market` (market code) and `claimType` (`MOTOR` | `PROPERTY`).
 ```json
 {
   "generatedAt": "2026-11-29T00:30:00Z",

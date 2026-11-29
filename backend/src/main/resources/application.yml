@@ -55,3 +55,21 @@ app:
     demo-data: ${APP_SEED_DEMO_DATA:false}
     demo-claimant-email: ${SEED_DEMO_CLAIMANT_EMAIL:}
     demo-claimant-password: ${SEED_DEMO_CLAIMANT_PASSWORD:}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

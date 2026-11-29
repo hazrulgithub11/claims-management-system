@@ -8,6 +8,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -115,11 +117,18 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
+			Environment environment,
 			JwtAuthenticationConverter jwtAuthenticationConverter,
 			CorsConfigurationSource corsConfigurationSource,
 			ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
 			ProblemDetailAccessDeniedHandler accessDeniedHandler
 	) throws Exception {
+		boolean devProfileActive = environment.acceptsProfiles(Profiles.of("dev"));
+		boolean apiDocsEnabled = devProfileActive
+				&& environment.getProperty("springdoc.api-docs.enabled", Boolean.class, false);
+		boolean swaggerUiEnabled = devProfileActive
+				&& environment.getProperty("springdoc.swagger-ui.enabled", Boolean.class, false);
+
 		return http
 				.csrf(AbstractHttpConfigurer::disable)
 				.cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -131,16 +140,23 @@ public class SecurityConfig {
 						.authenticationEntryPoint(authenticationEntryPoint)
 						.accessDeniedHandler(accessDeniedHandler)
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
-				.authorizeHttpRequests(auth -> auth
-						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-						.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-						.requestMatchers("/api/management/dashboard", "/api/management/liability-exposure").hasRole("MANAGER")
-						.requestMatchers("/api/management/workload", "/api/management/performance").hasAnyRole("OFFICER", "MANAGER")
-						.requestMatchers("/api/management/**").hasRole("MANAGER")
-						.requestMatchers("/api/assignments/**").hasAnyRole("OFFICER", "MANAGER")
-						.requestMatchers("/api/users/officers").hasRole("MANAGER")
-						.anyRequest().authenticated())
+				.authorizeHttpRequests(auth -> {
+					auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+					auth.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll();
+					auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll();
+					if (apiDocsEnabled) {
+						auth.requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll();
+					}
+					if (swaggerUiEnabled) {
+						auth.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**").permitAll();
+					}
+					auth.requestMatchers("/api/management/dashboard", "/api/management/liability-exposure").hasRole("MANAGER");
+					auth.requestMatchers("/api/management/workload", "/api/management/performance").hasAnyRole("OFFICER", "MANAGER");
+					auth.requestMatchers("/api/management/**").hasRole("MANAGER");
+					auth.requestMatchers("/api/assignments/**").hasAnyRole("OFFICER", "MANAGER");
+					auth.requestMatchers("/api/users/officers").hasRole("MANAGER");
+					auth.anyRequest().authenticated();
+				})
 				.build();
 	}
 }

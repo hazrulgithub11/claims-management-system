@@ -18,6 +18,11 @@ import type {
   ReleaseClaimRequest,
 } from '@/features/assignments/types'
 import { claimKeys } from '@/features/claims/queries'
+import {
+  isConflictError,
+  isForbiddenOrNotFoundError,
+  parseProblem,
+} from '@/lib/api'
 
 export const assignmentKeys = {
   all: ['assignments'] as const,
@@ -63,6 +68,24 @@ export function useOfficers(options?: { enabled?: boolean }) {
   })
 }
 
+function invalidateAssignmentState(
+  queryClient: ReturnType<typeof useQueryClient>,
+  claimId: number,
+): void {
+  void queryClient.invalidateQueries({ queryKey: assignmentKeys.queueRoot })
+  void queryClient.invalidateQueries({
+    queryKey: assignmentKeys.history(claimId),
+  })
+  void queryClient.invalidateQueries({ queryKey: assignmentKeys.officers })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.timeline(claimId) })
+  void queryClient.invalidateQueries({
+    queryKey: claimKeys.infoRequests(claimId),
+  })
+  void queryClient.invalidateQueries({ queryKey: ['management'] })
+}
+
 export function usePickUpClaim() {
   const queryClient = useQueryClient()
 
@@ -70,22 +93,16 @@ export function usePickUpClaim() {
     mutationFn: (claimId: number) => pickUpClaim(claimId),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(updated.id), updated)
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.queueRoot })
-      void queryClient.invalidateQueries({
-        queryKey: assignmentKeys.history(updated.id),
-      })
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.officers })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.detail(updated.id),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(updated.id),
-      })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateAssignmentState(queryClient, updated.id)
     },
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.queueRoot })
+    onError: (error, claimId) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateAssignmentState(queryClient, claimId)
+      } else {
+        void queryClient.invalidateQueries({
+          queryKey: assignmentKeys.queueRoot,
+        })
+      }
     },
   })
 }
@@ -97,17 +114,12 @@ export function useReleaseClaim(claimId: number) {
     mutationFn: (payload: ReleaseClaimRequest) => releaseClaim(claimId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
-      void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.queueRoot })
-      void queryClient.invalidateQueries({
-        queryKey: assignmentKeys.history(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.officers })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateAssignmentState(queryClient, claimId)
+    },
+    onError: (error) => {
+      if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
+        invalidateAssignmentState(queryClient, claimId)
+      }
     },
   })
 }
@@ -120,16 +132,17 @@ export function useReassignClaim(claimId: number) {
       reassignClaim(claimId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
-      void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({
-        queryKey: assignmentKeys.history(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: assignmentKeys.officers })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateAssignmentState(queryClient, claimId)
+    },
+    onError: (error) => {
+      const problem = parseProblem(error)
+      if (
+        isConflictError(error) ||
+        isForbiddenOrNotFoundError(error) ||
+        problem.code === 'INVALID_REASSIGNMENT_TARGET'
+      ) {
+        invalidateAssignmentState(queryClient, claimId)
+      }
     },
   })
 }
