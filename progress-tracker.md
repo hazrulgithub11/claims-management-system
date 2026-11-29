@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:17 UTC+8 — Ticket 020 completed (approve/reject + manager override; Mandatory Tests #2, #5, #10 passing; `./mvnw verify`: 274 unit/slice + 59 IT passing).
+**Last updated:** 2026-11-29 18:21 UTC+8 — Phase 2C completed (Tickets 018–021 all green; Mandatory Tests #2, #5, #10, #12 passing; `./mvnw verify`: 274 unit/slice + 61 IT passing).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [021](tickets/021-settle.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [022](tickets/022-management-dashboard-and-workload.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -57,7 +57,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 018 | Documents upload / list / download | ✅ | `DocumentStorage` + `LocalDiskDocumentStorage` (`<claimId>/<uuid>.<ext>`, startup dir check, path-traversal guard, rollback cleanup), `DocumentFileValidator` (10 MB, PDF/JPEG/PNG MIME + ext + magic bytes, filename sanitiser), `ClaimDocumentRepository`, `DocumentService`, `DocumentController` (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content` with `nosniff`); `DocumentFileValidatorTest` (4) + `LocalDiskDocumentStorageTest` (3) + `DocumentServiceTest` (1) + `DocumentManagementIT` (3) green |
 | 019 | Request and respond to information | ✅ | `ClaimInformationRequestRepository`, `InformationRequestService`, `InformationRequestController` (`POST /request-information`, `POST /respond-information` with optional `documentIds` linking, `GET /information-requests` with OQ-10 masking), `ClaimResponseMapper` populated `openInformationRequest`, `ClaimLifecycleService.closeOpenInformationRequestIfPresent`; `ClaimResponseMapperTest` (2) + `InformationRequestIT` (2) green |
 | 020 | Approve and reject | ✅ | `ClaimDecisionRepository`, `ClaimDecisionQueryService`, `DecisionService`, `DecisionController` (`POST /approve`, `POST /reject`), `AssignmentService.completeActiveAssignment`, `ClaimDetailResponse.decision` (OQ-10 `decidedBy` omitted for claimants), OQ-01 manager override closing open info requests; `ClaimAssessmentIT` (3, incl. Mandatory Test #2), `ManagerDecisionIT` (2, incl. Mandatory Test #5 & concurrent race), `InvalidTransitionIT` (1, Mandatory Test #10 API part) green |
-| 021 | Settle | ⏳ | |
+| 021 | Settle | ✅ | `POST /api/claims/{id}/settle` (assigned officer, `APPROVED` only, optional `SettleClaimRequest` note), marks `SETTLED` with `settledAt`/`settledBy`, preserves approved `settlementAmount` (OQ-02), marks active assignment `COMPLETED`, writes `CLAIM_SETTLED` audit row, manager → 403; `SettlementIT` (2, incl. Mandatory Test #12) green |
 | 022 | Management dashboard and workload | ⏳ | |
 | 023 | Performance and liability exposure | ⏳ | |
 | 024 | Claim timeline | ⏳ | |
@@ -79,6 +79,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Phase 1 Foundation (Tickets 001–006): Docker Compose PG 17, Spring Boot 4.1.3 / Java 21 backend scaffold, Vite 8 / React 19 / Tailwind 4 / shadcn/ui frontend scaffold, Flyway V1 schema + 7 JPA entities, dev `StaffSeeder`, RFC 9457 `GlobalExceptionHandler` + `PageResponse<T>` (backend `./mvnw verify`: 15 unit/slice + 7 integration tests passing).
 - 2026-11-29 — Phase 2A Backend Core (Tickets 007, 009, 008, 010): JWT HS256 resource server + RBAC + CORS (`SecurityConfig`, `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`), append-only mandatory-tx `AuditService`/`AuditLogRepository`, `UserService` boundary + `/api/auth/{register,login,me}` endpoints + `AbstractIntegrationTest` auth helpers, and `ClaimTransition`/`Claim` state machine + `AllowedActionsCalculator` + `ClaimLifecycleService` (`./mvnw verify`: 254 unit/slice + 25 integration tests passing).
 - 2026-11-29 — Phase 2B Backend Core (Tickets 011–017): markets config (`GET /api/config/markets`), claim submission (`POST /api/claims`), role-scoped claim listing/detail (`GET /api/claims`, `GET /api/claims/{id}` with OQ-10 masking), atomic claim withdrawal (`POST /api/claims/{id}/withdraw`), shared queue (`GET /api/assignments/queue`), atomic pickup (`POST /api/claims/{id}/assign`), release (`POST /api/claims/{id}/release`), manager reassignment (`POST /api/claims/{id}/reassign`), active officers workload directory (`GET /api/users/officers`), and assignment history (`GET /api/claims/{id}/assignments`); Mandatory Tests #1, #3, #4, #6, #7, #8, #9 green (`./mvnw verify`: 264 unit/slice + 48 integration tests passing).
+- 2026-11-29 — Phase 2C Backend Core (Tickets 018–021): local disk document storage (`DocumentStorage`/`LocalDiskDocumentStorage` + `DocumentFileValidator` magic-byte/type/size/sanitisation) & document endpoints (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content`), information request/response loop (`POST /request-information`, `POST /respond-information` with document linking, `GET /information-requests` with OQ-10 masking, `ClaimDetailResponse.openInformationRequest`), claim decisions (`POST /approve`, `POST /reject` with OQ-01 manager override closing open info requests, `ClaimDetailResponse.decision` with claimant `decidedBy` omission), and claim settlement (`POST /settle`, officer-only, preserving approved `settlementAmount`); Mandatory Tests #2, #5, #10, #12 green (`./mvnw verify`: 274 unit/slice + 61 integration tests passing).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.
@@ -103,7 +104,7 @@ None.
 | 9 Can't withdraw assigned | ✅ passing (`WithdrawClaimIT.claimantCannotWithdrawAssignedClaim`) |
 | 10 Invalid transitions rejected | ✅ passing (`ClaimStateMachineTest`: 228 unit tests + `InvalidTransitionIT`) |
 | 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
-| 12 Settlement recorded correctly | ⏳ |
+| 12 Settlement recorded correctly | ✅ passing (`SettlementIT.settlementAmountRecordedCorrectly`) |
 
 ## Outstanding decisions / open questions
 

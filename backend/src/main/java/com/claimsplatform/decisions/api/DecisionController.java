@@ -3,6 +3,7 @@ package com.claimsplatform.decisions.api;
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
 import com.claimsplatform.decisions.api.dto.ApproveClaimRequest;
 import com.claimsplatform.decisions.api.dto.RejectClaimRequest;
+import com.claimsplatform.decisions.api.dto.SettleClaimRequest;
 import com.claimsplatform.decisions.application.DecisionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -36,5 +37,13 @@ public class DecisionController {
 			@Valid @RequestBody RejectClaimRequest request
 	) {
 		return ResponseEntity.ok(decisionService.rejectClaim(claimId, request));
+	}
+
+	@PostMapping("/settle")
+	public ResponseEntity<ClaimDetailResponse> settleClaim(
+			@PathVariable Long claimId,
+			@Valid @RequestBody(required = false) SettleClaimRequest request
+	) {
+		return ResponseEntity.ok(decisionService.settleClaim(claimId, request));
 	}
 }

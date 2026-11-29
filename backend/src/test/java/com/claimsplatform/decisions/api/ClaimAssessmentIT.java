@@ -127,6 +127,12 @@ class ClaimAssessmentIT extends AbstractIntegrationTest {
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("CLAIM_NOT_ASSIGNED_TO_YOU"));
 
+		// Officer B attempts settle -> 403 CLAIM_NOT_ASSIGNED_TO_YOU
+		mockMvc.perform(post("/api/claims/{id}/settle", claim.id()).with(bearer(tokenB)))
+				.andExpect(status().isForbidden())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("CLAIM_NOT_ASSIGNED_TO_YOU"));
+
 		// Claim remains UNDER_REVIEW assigned to Officer A with zero decisions
 		Claim persisted = claimRepository.findById(claim.id()).orElseThrow();
 		assertThat(persisted.getStatus()).isEqualTo(ClaimStatus.UNDER_REVIEW);

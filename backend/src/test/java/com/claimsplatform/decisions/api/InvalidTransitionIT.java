@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.claimsplatform.AbstractIntegrationTest;
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
-import com.claimsplatform.claims.application.ClaimLifecycleService;
 import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.decisions.infrastructure.ClaimDecisionRepository;
 import com.claimsplatform.users.domain.User;
@@ -36,9 +35,6 @@ class InvalidTransitionIT extends AbstractIntegrationTest {
 
 	@Autowired
 	private JsonMapper jsonMapper;
-
-	@Autowired
-	private ClaimLifecycleService claimLifecycleService;
 
 	@Autowired
 	private ClaimDecisionRepository decisionRepository;
@@ -129,15 +125,18 @@ class InvalidTransitionIT extends AbstractIntegrationTest {
 			assertInvalidTransition(rejected.id(), "/reject", token, rejectBody);
 		}
 
-		// 6. SETTLED (terminal): cannot approve or reject
+		// 6. SETTLED (terminal): cannot approve, reject, or settle again; UNDER_REVIEW cannot be settled directly
 		ClaimDetailResponse settled = submitClaim(claimantToken, ClaimType.MOTOR, "XA", date, "Settled claim.", "1200.00");
 		mockMvc.perform(post("/api/claims/{id}/assign", settled.id()).with(bearer(officerToken))).andExpect(status().isOk());
+		assertInvalidTransition(settled.id(), "/settle", officerToken, "{}");
 		mockMvc.perform(post("/api/claims/{id}/approve", settled.id())
 						.with(bearer(officerToken))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(approveBody))
 				.andExpect(status().isOk());
-		claimLifecycleService.settle(settled.id(), officer.getId());
+		mockMvc.perform(post("/api/claims/{id}/settle", settled.id()).with(bearer(officerToken)))
+				.andExpect(status().isOk());
+		assertInvalidTransition(settled.id(), "/settle", officerToken, "{}");
 		for (String token : List.of(officerToken, managerToken)) {
 			assertInvalidTransition(settled.id(), "/approve", token, approveBody);
 			assertInvalidTransition(settled.id(), "/reject", token, rejectBody);

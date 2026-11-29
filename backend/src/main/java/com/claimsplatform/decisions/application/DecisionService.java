@@ -11,6 +11,7 @@ import com.claimsplatform.claims.domain.Claim;
 import com.claimsplatform.claims.domain.ClaimStatus;
 import com.claimsplatform.decisions.api.dto.ApproveClaimRequest;
 import com.claimsplatform.decisions.api.dto.RejectClaimRequest;
+import com.claimsplatform.decisions.api.dto.SettleClaimRequest;
 import com.claimsplatform.decisions.domain.ClaimDecision;
 import com.claimsplatform.decisions.domain.DecisionMakerRole;
 import com.claimsplatform.decisions.infrastructure.ClaimDecisionRepository;
@@ -172,6 +173,41 @@ public class DecisionService {
 		);
 
 		return claimService.toClaimDetail(rejectedClaim, currentUser);
+	}
+
+	/**
+	 * ASM-3 / ASM-5 / OQ-02: assigned officer marks an APPROVED claim as SETTLED without altering settlementAmount.
+	 */
+	@PreAuthorize("hasRole('OFFICER')")
+	@Transactional
+	public ClaimDetailResponse settleClaim(Long claimId, SettleClaimRequest request) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		CurrentUser currentUser = currentUserProvider.requireCurrentUser();
+
+		Claim existing = claimLifecycleService.getRequiredById(claimId);
+		verifyOfficerAssignmentIfOfficer(existing, currentUser);
+
+		Claim settledClaim = claimLifecycleService.settle(claimId, currentUser.id());
+		assignmentService.completeActiveAssignment(claimId, settledClaim.getSettledAt());
+
+		String note = request != null ? request.note() : null;
+		Map<String, Object> auditDetails = new LinkedHashMap<>();
+		auditDetails.put("fromStatus", ClaimStatus.APPROVED.name());
+		auditDetails.put("toStatus", ClaimStatus.SETTLED.name());
+		auditDetails.put("settlementAmount", MoneyFormatter.format(settledClaim.getSettlementAmount()));
+		auditDetails.put("currency", settledClaim.getCurrency());
+		if (note != null) {
+			auditDetails.put("note", note);
+		}
+		auditService.record(
+				AuditEntityType.CLAIM,
+				claimId,
+				AuditAction.CLAIM_SETTLED,
+				currentUser,
+				auditDetails
+		);
+
+		return claimService.toClaimDetail(settledClaim, currentUser);
 	}
 
 	private void verifyOfficerAssignmentIfOfficer(Claim claim, CurrentUser currentUser) {
