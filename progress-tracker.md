@@ -42,7 +42,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 003 | Flyway baseline schema | ⏳ | |
 | 004 | Dev seeder for staff accounts | ⏳ | |
 | 005 | Global error handling and API conventions | ⏳ | |
-| 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ⏳ | |
+| 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ⏳ | |
 | 008 | Auth endpoints (register, login, me) | ⏳ | |
 | 009 | Audit module | ⏳ | |
