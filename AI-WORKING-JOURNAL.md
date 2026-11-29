@@ -61,3 +61,12 @@ Rules:
 - **Challenged:** Liquibase flexibility vs assessment clarity.
 - **Overridden:** Liquibase not selected for MVP.
 - **Reasoning:** Versioned SQL is reviewable in git and integrates cleanly with Spring Boot; enough for seed + constraints.
+
+### 2026-11-29 — GitHub issues + tickets fallback
+
+- **Asked:** Create small independently verifiable GitHub issues in `hazrulgithub11/claims-management-system` with phase/area labels; if impossible, write `tickets/` markdown.
+- **AI suggested:** Custom labels `phase-*` / `area-*` plus enhancement issues ordered by phase; mirror as `tickets/NNN-*.md`.
+- **Accepted:** Issues #3–#20 (and #14 scaffold) with phase/area in titles; `tickets/` index linking them; label `enhancement` applied where allowed.
+- **Challenged:** Reliance on custom labels alone for filtering.
+- **Overridden:** Could not create/edit/close labels or mutate issues after create (HTTP 403 on label/update/close APIs). Issues #1–#2 remain as accidental probes (create-only permission).
+- **Reasoning:** Create-issue worked; document limitation honestly; tickets folder remains source of ordered work even if GitHub UI is noisy.

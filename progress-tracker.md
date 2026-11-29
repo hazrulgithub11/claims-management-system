@@ -29,7 +29,8 @@ Goal when implementation begins: inspect docs, scaffold backend/frontend project
 - [x] ADRs for stack, locking, React override, Kafka scope-out, disk storage, seeded staff
 - [x] AI working journal template + documentation-phase entries
 - [x] README Antigravity handoff + `.env.example`
-- [x] Work breakdown as GitHub issues and/or `tickets/` markdown
+- [x] Work breakdown as GitHub issues (#3–#20 usable; #1–#2 probes) + `tickets/` markdown index
+- [x] Note: custom `phase-*` / `area-*` labels could not be created (GitHub token 403 on labels API); phase/area encoded in issue titles and ticket files
 
 ## Pending (implementation)
 
