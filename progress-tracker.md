@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 19:19 UTC+8 — Phase 4 Integration completed (Tickets 033–034 all green: full frontend↔backend contract audit, 409 conflict refresh & 403/404 handling, dev-only OpenAPI via `springdoc-openapi-starter-webmvc-ui:3.2.1`, centralized `POLL_INTERVAL_MS = 30_000` with `refetchIntervalInBackground: false` & `refetchOnWindowFocus: true` across all 11 live queries, and complete cross-module cache invalidation across all mutations; `./mvnw verify` 352 passing, `npm run build && npm run lint` green).
+**Last updated:** 2026-11-29 19:21 UTC+8 — Ticket 035 completed: all 12/12 Mandatory Tests audited 1:1 against `code-standards.md §8.2` and verified green via `./mvnw clean verify` (280 unit/slice + 72 Testcontainers PostgreSQL 17 IT = 352 passing).
 
 ## Overall status
 
@@ -13,11 +13,11 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | 🔄 In progress (Phase 5 — Verification) |
+| Application code | 🔄 In progress (Phase 5 — Ticket 036 remaining) |
 
-**Current milestone:** Phase 5 — Verification. **Next ticket:** [035](tickets/035-mandatory-test-suite-check.md).
+**Current milestone:** Phase 5 — Verification. **Next ticket:** [036](tickets/036-demo-script-local-run-check-and-final-docs.md).
 
-**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
+**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~2.3 h of 5 h cap).
 
 ## Phases
 
@@ -27,7 +27,7 @@
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ✅ Done |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ✅ Done |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ✅ Done |
-| 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
+| 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | 🔄 In progress |
 
 Suggested time budget (PROPOSED): Phase 1 ≈ 35 min · Phase 2 ≈ 110 min · Phase 3 ≈ 75 min · Phase 4 ≈ 20 min · Phase 5 ≈ 30 min → ≈ 4.5 h, leaving buffer under the 5 h cap. If behind schedule, cut in this order: ticket 033 OpenAPI → 032 charts (show tables only) → officer "Team" page → 028 document linking in info responses. Never cut the 12 mandatory tests.
 
@@ -71,7 +71,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 032 | Manager and team reports pages | ✅ | `features/management/` (`types`, `api`, `queries` with 30s auto-refresh, `formatters` with null-safe hours & queue ageing), reusable `TeamWorkloadView` & `TeamPerformanceView` (UTC date range filter with validation, null averages shown as `—`), `ManagerDashboardPage`, `ManagerWorkloadPage`, `ManagerPerformancePage`, `ManagerLiabilityPage` (strictly per-currency totals + `groupBy=none|market|claimType` breakdown), `OfficerTeamPage` (read-only Workload & Performance tabs per OQ-04); removed `ComingSoonPage`; `npm run build` + `npm run lint` green |
 | 033 | Contract alignment + optional OpenAPI | ✅ | Audited all 9 modules (controllers/DTOs ↔ `types.ts`/`api.ts`/specs); aligned `feature-specs/README.md` & `reporting-and-liability-exposure.md`; added `isConflictError`/`isForbiddenOrNotFoundError` helpers & 409 conflict refresh `onError` across all mutation hooks + 403/404 `ErrorState` across all 3 detail pages + 4xx no-retry + UTC date-only `formatDate` fix; added dev-only `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1`, `OpenApiConfig` (`@Profile("dev")`), dev-gated `SecurityConfig`, `OpenApiDevIT` (2) + `SecurityConfigIT` non-dev test (1); `./mvnw verify` (352) + `npm run build && npm run lint` green |
 | 034 | Freshness and cache invalidation | ✅ | Defined shared `POLL_INTERVAL_MS = 30_000` & `QUERY_ROOTS` in `lib/queryClient.ts` (`refetchOnWindowFocus: true`, `refetchIntervalInBackground: false`); enabled 30s polling across all 11 live query hooks (`useClaims`, `useClaim`, `useClaimTimeline`, `useInformationRequests`, `useClaimDocuments`, `useQueue`, `useClaimAssignments`, `useDashboard`, `useWorkload`, `usePerformance`, `useLiabilityExposure`); unified complete cross-module cache invalidation on success & 409/403/404 across all mutations (incl. `useSubmitClaim` invalidating queue/management); `npm run build && npm run lint` green (live 2-session 30s polling check scheduled in Ticket 036) |
-| 035 | Mandatory test suite check | ⏳ | |
+| 035 | Mandatory test suite check | ✅ | Audited all 12 rows of `code-standards.md §8.2` 1:1 against test classes/methods (incl. `AuditTrailIT` covering all 12 audit actions + failed-action atomicity); `./mvnw clean verify` 352/352 green |
 | 036 | Demo script, run check, final docs | ⏳ | |
 
 ## Completed tasks
