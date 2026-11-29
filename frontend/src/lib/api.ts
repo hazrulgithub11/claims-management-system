@@ -23,6 +23,11 @@ export interface PageResponse<T> {
   totalPages: number
 }
 
+export interface PersonSummary {
+  id: number | null
+  name: string
+}
+
 let accessTokenGetter: () => string | null = () => null
 let unauthorizedHandler: (() => void) | null = null
 

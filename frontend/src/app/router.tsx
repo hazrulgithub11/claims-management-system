@@ -4,6 +4,9 @@ import { RedirectHome } from '@/features/auth/components/RedirectHome'
 import { RequireRole } from '@/features/auth/components/RequireRole'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { ClaimantClaimsPage } from '@/features/claims/pages/ClaimantClaimsPage'
+import { ClaimantOverviewPage } from '@/features/claims/pages/ClaimantOverviewPage'
+import { SubmitClaimPage } from '@/features/claims/pages/SubmitClaimPage'
 import { ClaimantLayout } from '@/layouts/ClaimantLayout'
 import { ManagerLayout } from '@/layouts/ManagerLayout'
 import { OfficerLayout } from '@/layouts/OfficerLayout'
@@ -31,30 +34,15 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: (
-          <ComingSoonPage
-            title="Claimant Overview"
-            description="Summary of your submitted claims and recent activity."
-          />
-        ),
+        element: <ClaimantOverviewPage />,
       },
       {
         path: 'claims',
-        element: (
-          <ComingSoonPage
-            title="My Claims"
-            description="Browse and filter all claims you have submitted."
-          />
-        ),
+        element: <ClaimantClaimsPage />,
       },
       {
         path: 'claims/new',
-        element: (
-          <ComingSoonPage
-            title="Submit Claim"
-            description="Report a new motor or property incident."
-          />
-        ),
+        element: <SubmitClaimPage />,
       },
       {
         path: 'claims/:id',
