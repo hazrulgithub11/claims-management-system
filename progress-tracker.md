@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:30 UTC+8 — Ticket 009 completed (append-only same-transaction audit module).
+**Last updated:** 2026-11-29 17:34 UTC+8 — Ticket 008 completed (auth endpoints: register, login, me).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [008](tickets/008-auth-endpoints-register-login-me.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [010](tickets/010-claim-domain-and-state-machine.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -44,7 +44,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 005 | Global error handling and API conventions | ✅ | `PageResponse<T>`, `ProblemDetailFactory`, domain exceptions (`ApiException` hierarchy), `GlobalExceptionHandler`; `GlobalExceptionHandlerTest` (9) + `ProblemDetailFactoryTest` (2) + `PageResponseTest` (2) green |
 | 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ✅ | `SecurityConfig` (HS256 resource server, fail-fast ≥32B secret, `roles`→`ROLE_*`, URL rules, CORS, RFC 9457 401/403 handlers), `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`; `JwtSecurityTest` (4) + `SecurityConfigIT` (6) green |
-| 008 | Auth endpoints (register, login, me) | ⏳ | |
+| 008 | Auth endpoints (register, login, me) | ✅ | `UserService` boundary, `AuthController`/`AuthService`, DTOs + `@MaxUtf8Bytes(72)`, `AbstractIntegrationTest` auth helpers; `AuthValidationTest` (3) + `AuthEndpointsIT` (7 covering AC 1–8) green |
 | 009 | Audit module | ✅ | `AuditAction` (12 spec actions), append-only `AuditLogRepository` (`Repository<AuditLog, Long>`), `AuditService` (`@Transactional(MANDATORY)` + `findForClaim`); `AuditModuleIT` (4) proving jsonb persistence, rollback atomicity, mandatory tx & no delete/update methods |
 | 010 | Claim domain and state machine | ⏳ | |
 | 011 | Submit claim + markets config | ⏳ | |
