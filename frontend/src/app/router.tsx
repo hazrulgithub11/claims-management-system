@@ -10,6 +10,8 @@ import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { ClaimantClaimDetailPage } from '@/features/claims/pages/ClaimantClaimDetailPage'
 import { ClaimantClaimsPage } from '@/features/claims/pages/ClaimantClaimsPage'
 import { ClaimantOverviewPage } from '@/features/claims/pages/ClaimantOverviewPage'
+import { ManagerClaimDetailPage } from '@/features/claims/pages/ManagerClaimDetailPage'
+import { ManagerClaimsPage } from '@/features/claims/pages/ManagerClaimsPage'
 import { OfficerAssessmentPage } from '@/features/claims/pages/OfficerAssessmentPage'
 import { SubmitClaimPage } from '@/features/claims/pages/SubmitClaimPage'
 import { ClaimantLayout } from '@/layouts/ClaimantLayout'
@@ -117,21 +119,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'claims',
-        element: (
-          <ComingSoonPage
-            title="All Claims"
-            description="Search and filter claims across all markets and officers."
-          />
-        ),
+        element: <ManagerClaimsPage />,
       },
       {
         path: 'claims/:id',
-        element: (
-          <ComingSoonPage
-            title="Claim Review"
-            description="Inspect claim history, reassign officers, or record decisions."
-          />
-        ),
+        element: <ManagerClaimDetailPage />,
       },
       {
         path: 'workload',
