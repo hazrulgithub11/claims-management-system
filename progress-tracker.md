@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 — documentation and planning foundation created. **No application code exists yet.**
+**Last updated:** 2026-11-29 17:04 UTC+8 — Phase 1 started; Ticket 001 completed.
 
 ## Overall status
 
@@ -13,17 +13,17 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | ⏳ Not started |
+| Application code | 🔄 In progress (Phase 1) |
 
-**Current milestone:** Phase 1 — Foundation. **Next ticket:** [001](tickets/001-repo-skeleton-and-docker-compose-postgresql.md).
+**Current milestone:** Phase 1 — Foundation. **Next ticket:** [002](tickets/002-backend-scaffold-spring-boot-4-1-java-21-maven.md) (and [006](tickets/006-frontend-scaffold-vite-tailwind-4-shadcn-ui-router-tanstack-query.md) in parallel).
 
-**Build time used (assessment clock):** 0 h of 5 h cap. (Record start time when ticket 001 begins.)
+**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (0.1 h of 5 h cap).
 
 ## Phases
 
 | Phase | Goal | Tickets | Status |
 |---|---|---|---|
-| 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ⏳ Not started |
+| 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | 🔄 In progress |
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ⏳ Not started |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
@@ -37,7 +37,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 
 | # | Ticket | Status | Notes |
 |---|---|---|---|
-| 001 | Repo skeleton and Docker Compose PostgreSQL | ⏳ | |
+| 001 | Repo skeleton and Docker Compose PostgreSQL | ✅ | `postgres:17-alpine` healthy (`POSTGRES_PORT=5433` in local `.env` as host Postgres occupies 5432) |
 | 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ⏳ | |
 | 003 | Flyway baseline schema | ⏳ | |
 | 004 | Dev seeder for staff accounts | ⏳ | |

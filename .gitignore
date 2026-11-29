@@ -1,2 +1,20 @@
+# Environment and local runtime data
 .env
 data/
+
+# Backend (Maven / Java)
+backend/target/
+*.log
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

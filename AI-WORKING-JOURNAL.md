@@ -73,3 +73,12 @@
 - **Accepted:** Yes.
 
 <!-- Implementation-phase entries go below this line. -->
+
+### 2026-11-29 17:01 — Implementation phase started (full autonomous authority)
+- **Tool / agent:** Antigravity (Gemini 4 Neon)
+- **Asked:** Follow the project guidelines and build the entire Claims Management Platform from start to finish autonomously without interaction, with permission to install missing toolchain dependencies locally.
+- **AI proposed / produced:** Switched Docker context from `desktop-linux` to `default` (where `docker.service` is active), began installing Eclipse Temurin Java 21 LTS to `~/.local/jdks/temurin-21`, and completed Ticket 001 (`.gitignore`, `docker-compose.yml`, `backend/` and `frontend/` folders, local `.env` using port 5433 because host PostgreSQL already binds 5432; verified `claims-postgres` healthy).
+- **Accepted:** Owner-confirmed working defaults (OQ-01–OQ-14) and ADRs followed without deviation.
+- **Challenged:** —
+- **Overrode:** —
+- **Links:** [001](tickets/001-repo-skeleton-and-docker-compose-postgresql.md), [progress-tracker.md](progress-tracker.md)
