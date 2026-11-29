@@ -1,5 +1,4 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import { ComingSoonPage } from '@/components/ComingSoonPage'
 import { OfficerMyClaimsPage } from '@/features/assignments/pages/OfficerMyClaimsPage'
 import { OfficerOverviewPage } from '@/features/assignments/pages/OfficerOverviewPage'
 import { OfficerQueuePage } from '@/features/assignments/pages/OfficerQueuePage'
@@ -14,6 +13,11 @@ import { ManagerClaimDetailPage } from '@/features/claims/pages/ManagerClaimDeta
 import { ManagerClaimsPage } from '@/features/claims/pages/ManagerClaimsPage'
 import { OfficerAssessmentPage } from '@/features/claims/pages/OfficerAssessmentPage'
 import { SubmitClaimPage } from '@/features/claims/pages/SubmitClaimPage'
+import { ManagerDashboardPage } from '@/features/management/pages/ManagerDashboardPage'
+import { ManagerLiabilityPage } from '@/features/management/pages/ManagerLiabilityPage'
+import { ManagerPerformancePage } from '@/features/management/pages/ManagerPerformancePage'
+import { ManagerWorkloadPage } from '@/features/management/pages/ManagerWorkloadPage'
+import { OfficerTeamPage } from '@/features/management/pages/OfficerTeamPage'
 import { ClaimantLayout } from '@/layouts/ClaimantLayout'
 import { ManagerLayout } from '@/layouts/ManagerLayout'
 import { OfficerLayout } from '@/layouts/OfficerLayout'
@@ -87,12 +91,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'team',
-        element: (
-          <ComingSoonPage
-            title="Team Workload & Performance"
-            description="Read-only visibility into team workload and turnaround."
-          />
-        ),
+        element: <OfficerTeamPage />,
       },
       {
         path: '*',
@@ -110,12 +109,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: (
-          <ComingSoonPage
-            title="Management Dashboard"
-            description="Operational claim volumes and exposure overview."
-          />
-        ),
+        element: <ManagerDashboardPage />,
       },
       {
         path: 'claims',
@@ -127,30 +121,15 @@ export const router = createBrowserRouter([
       },
       {
         path: 'workload',
-        element: (
-          <ComingSoonPage
-            title="Officer Workload"
-            description="Active claim distribution across claims officers."
-          />
-        ),
+        element: <ManagerWorkloadPage />,
       },
       {
         path: 'performance',
-        element: (
-          <ComingSoonPage
-            title="Team Performance"
-            description="Decision volumes, releases, and turnaround metrics."
-          />
-        ),
+        element: <ManagerPerformancePage />,
       },
       {
         path: 'liability',
-        element: (
-          <ComingSoonPage
-            title="Liability Exposure"
-            description="Per-currency open, approved, and settled exposure."
-          />
-        ),
+        element: <ManagerLiabilityPage />,
       },
       {
         path: '*',
