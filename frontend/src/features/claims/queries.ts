@@ -23,9 +23,10 @@ import type {
   WithdrawClaimRequest,
 } from '@/features/claims/types'
 import { isConflictError, isForbiddenOrNotFoundError } from '@/lib/api'
+import { POLL_INTERVAL_MS, QUERY_ROOTS } from '@/lib/queryClient'
 
 export const claimKeys = {
-  all: ['claims'] as const,
+  all: QUERY_ROOTS.claims,
   markets: ['config', 'markets'] as const,
   lists: () => [...claimKeys.all, 'list'] as const,
   list: (filters: ClaimFilters = {}) => [...claimKeys.lists(), filters] as const,
@@ -35,6 +36,27 @@ export const claimKeys = {
   infoRequests: (id: number) =>
     [...claimKeys.detail(id), 'information-requests'] as const,
   documents: (id: number) => [...claimKeys.detail(id), 'documents'] as const,
+}
+
+function invalidateClaimScope(
+  queryClient: ReturnType<typeof useQueryClient>,
+  claimId: number,
+): void {
+  void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
+  void queryClient.invalidateQueries({
+    queryKey: claimKeys.infoRequests(claimId),
+  })
+  void queryClient.invalidateQueries({
+    queryKey: claimKeys.documents(claimId),
+  })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.timeline(claimId) })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+  void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.queue })
+  void queryClient.invalidateQueries({
+    queryKey: QUERY_ROOTS.assignmentHistory(claimId),
+  })
+  void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.officers })
+  void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.management })
 }
 
 export function useMarkets() {
@@ -54,7 +76,8 @@ export function useClaims(
     queryFn: () => listClaims(filters),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
-    refetchInterval: options?.refetchInterval ?? false,
+    refetchInterval: options?.refetchInterval ?? POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -63,7 +86,8 @@ export function useClaim(id: number | undefined) {
     queryKey: id !== undefined ? claimKeys.detail(id) : claimKeys.details(),
     queryFn: () => getClaim(id as number),
     enabled: id !== undefined && Number.isFinite(id) && id > 0,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -72,7 +96,8 @@ export function useClaimTimeline(id: number | undefined) {
     queryKey: id !== undefined ? claimKeys.timeline(id) : claimKeys.details(),
     queryFn: () => getClaimTimeline(id as number),
     enabled: id !== undefined && Number.isFinite(id) && id > 0,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -82,7 +107,8 @@ export function useInformationRequests(id: number | undefined) {
       id !== undefined ? claimKeys.infoRequests(id) : claimKeys.details(),
     queryFn: () => getInformationRequests(id as number),
     enabled: id !== undefined && Number.isFinite(id) && id > 0,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -94,28 +120,10 @@ export function useSubmitClaim() {
     onSuccess: (created) => {
       queryClient.setQueryData(claimKeys.detail(created.id), created)
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.queue })
+      void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.management })
     },
   })
-}
-
-function invalidateClaimConflictState(
-  queryClient: ReturnType<typeof useQueryClient>,
-  claimId: number,
-): void {
-  void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-  void queryClient.invalidateQueries({
-    queryKey: claimKeys.infoRequests(claimId),
-  })
-  void queryClient.invalidateQueries({
-    queryKey: claimKeys.documents(claimId),
-  })
-  void queryClient.invalidateQueries({ queryKey: claimKeys.timeline(claimId) })
-  void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-  void queryClient.invalidateQueries({ queryKey: ['assignments', 'queue'] })
-  void queryClient.invalidateQueries({
-    queryKey: ['assignments', 'history', claimId],
-  })
-  void queryClient.invalidateQueries({ queryKey: ['management'] })
 }
 
 export function useWithdrawClaim(claimId: number) {
@@ -126,17 +134,11 @@ export function useWithdrawClaim(claimId: number) {
       withdrawClaim(claimId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
-      void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({ queryKey: ['assignments', 'queue'] })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateClaimScope(queryClient, claimId)
     },
     onError: (error) => {
       if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
-        invalidateClaimConflictState(queryClient, claimId)
+        invalidateClaimScope(queryClient, claimId)
       }
     },
   })
@@ -150,19 +152,11 @@ export function useRequestInformation(claimId: number) {
       requestInformation(claimId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
-      void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.infoRequests(claimId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateClaimScope(queryClient, claimId)
     },
     onError: (error) => {
       if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
-        invalidateClaimConflictState(queryClient, claimId)
+        invalidateClaimScope(queryClient, claimId)
       }
     },
   })
@@ -176,22 +170,11 @@ export function useRespondInformation(claimId: number) {
       respondInformation(claimId, payload),
     onSuccess: (updated) => {
       queryClient.setQueryData(claimKeys.detail(claimId), updated)
-      void queryClient.invalidateQueries({ queryKey: claimKeys.detail(claimId) })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.infoRequests(claimId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.documents(claimId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: claimKeys.timeline(claimId),
-      })
-      void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
-      void queryClient.invalidateQueries({ queryKey: ['management'] })
+      invalidateClaimScope(queryClient, claimId)
     },
     onError: (error) => {
       if (isConflictError(error) || isForbiddenOrNotFoundError(error)) {
-        invalidateClaimConflictState(queryClient, claimId)
+        invalidateClaimScope(queryClient, claimId)
       }
     },
   })

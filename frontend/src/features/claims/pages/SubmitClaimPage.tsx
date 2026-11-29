@@ -204,6 +204,9 @@ export function SubmitClaimPage() {
       queryClient.invalidateQueries({
         queryKey: claimKeys.detail(createdClaimId),
       }),
+      queryClient.invalidateQueries({
+        queryKey: claimKeys.lists(),
+      }),
     ])
 
     if (failedCount === 0) {

@@ -9,9 +9,10 @@ import type {
   LiabilityQueryParams,
   PerformanceQueryParams,
 } from '@/features/management/types'
+import { POLL_INTERVAL_MS, QUERY_ROOTS } from '@/lib/queryClient'
 
 export const managementKeys = {
-  all: ['management'] as const,
+  all: QUERY_ROOTS.management,
   dashboard: () => [...managementKeys.all, 'dashboard'] as const,
   workload: () => [...managementKeys.all, 'workload'] as const,
   performance: (params: PerformanceQueryParams = {}) =>
@@ -24,7 +25,8 @@ export function useDashboard() {
   return useQuery({
     queryKey: managementKeys.dashboard(),
     queryFn: getDashboard,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -32,7 +34,8 @@ export function useWorkload() {
   return useQuery({
     queryKey: managementKeys.workload(),
     queryFn: getWorkload,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -41,7 +44,8 @@ export function usePerformance(params: PerformanceQueryParams = {}) {
     queryKey: managementKeys.performance(params),
     queryFn: () => getPerformance(params),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -50,6 +54,7 @@ export function useLiabilityExposure(params: LiabilityQueryParams = {}) {
     queryKey: managementKeys.liability(params),
     queryFn: () => getLiabilityExposure(params),
     placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }

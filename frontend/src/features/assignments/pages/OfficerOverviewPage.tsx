@@ -69,14 +69,13 @@ function OverviewSkeleton() {
 
 export function OfficerOverviewPage() {
   const { user } = useAuth()
-  const claimsQuery = useClaims(
-    { scope: 'assigned', page: 0, size: 100, sort: 'updatedAt,desc' },
-    { refetchInterval: 30_000 },
-  )
-  const queueQuery = useQueue(
-    { page: 0, size: 1 },
-    { refetchInterval: 20_000 },
-  )
+  const claimsQuery = useClaims({
+    scope: 'assigned',
+    page: 0,
+    size: 100,
+    sort: 'updatedAt,desc',
+  })
+  const queueQuery = useQueue({ page: 0, size: 1 })
 
   const claims = claimsQuery.data?.content ?? []
   const totalAssigned = claimsQuery.data?.totalElements ?? 0

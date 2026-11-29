@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 19:16 UTC+8 — Ticket 033 complete (full frontend↔backend contract audit across all 9 modules, consistent 409 conflict refresh in all mutation hooks, 403/404 `ErrorState` on all detail pages, UTC date-only `formatDate` fix, spec alignment, and dev-only OpenAPI via `springdoc-openapi-starter-webmvc-ui:3.2.1`; `./mvnw verify` 280+72=352 passing, `npm run build && npm run lint` green).
+**Last updated:** 2026-11-29 19:19 UTC+8 — Phase 4 Integration completed (Tickets 033–034 all green: full frontend↔backend contract audit, 409 conflict refresh & 403/404 handling, dev-only OpenAPI via `springdoc-openapi-starter-webmvc-ui:3.2.1`, centralized `POLL_INTERVAL_MS = 30_000` with `refetchIntervalInBackground: false` & `refetchOnWindowFocus: true` across all 11 live queries, and complete cross-module cache invalidation across all mutations; `./mvnw verify` 352 passing, `npm run build && npm run lint` green).
 
 ## Overall status
 
@@ -13,9 +13,9 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | 🔄 In progress (Phase 4 — Integration) |
+| Application code | 🔄 In progress (Phase 5 — Verification) |
 
-**Current milestone:** Phase 4 — Integration. **Next ticket:** [034](tickets/034-freshness-and-cache-invalidation.md).
+**Current milestone:** Phase 5 — Verification. **Next ticket:** [035](tickets/035-mandatory-test-suite-check.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -26,7 +26,7 @@
 | 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ✅ Done |
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ✅ Done |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ✅ Done |
-| 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | 🔄 In progress |
+| 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ✅ Done |
 | 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
 
 Suggested time budget (PROPOSED): Phase 1 ≈ 35 min · Phase 2 ≈ 110 min · Phase 3 ≈ 75 min · Phase 4 ≈ 20 min · Phase 5 ≈ 30 min → ≈ 4.5 h, leaving buffer under the 5 h cap. If behind schedule, cut in this order: ticket 033 OpenAPI → 032 charts (show tables only) → officer "Team" page → 028 document linking in info responses. Never cut the 12 mandatory tests.
@@ -70,7 +70,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 031 | Manager claims search and claim actions | ✅ | `ReassignClaimDialog` (`/api/users/officers` dropdown with active claim counts, excludes current officer, mandatory 5–1000 char reason), `ManagerClaimsPage` (debounced search `q`, status/type/market/officer/sort filters, URL param sync, pagination), `ManagerClaimDetailPage` (`allowedActions`-gated Reassign/Approve/Reject with `INFORMATION_REQUESTED` manager override notice, read-only docs, info requests, assignment history, timeline); `npm run build` + `npm run lint` green |
 | 032 | Manager and team reports pages | ✅ | `features/management/` (`types`, `api`, `queries` with 30s auto-refresh, `formatters` with null-safe hours & queue ageing), reusable `TeamWorkloadView` & `TeamPerformanceView` (UTC date range filter with validation, null averages shown as `—`), `ManagerDashboardPage`, `ManagerWorkloadPage`, `ManagerPerformancePage`, `ManagerLiabilityPage` (strictly per-currency totals + `groupBy=none|market|claimType` breakdown), `OfficerTeamPage` (read-only Workload & Performance tabs per OQ-04); removed `ComingSoonPage`; `npm run build` + `npm run lint` green |
 | 033 | Contract alignment + optional OpenAPI | ✅ | Audited all 9 modules (controllers/DTOs ↔ `types.ts`/`api.ts`/specs); aligned `feature-specs/README.md` & `reporting-and-liability-exposure.md`; added `isConflictError`/`isForbiddenOrNotFoundError` helpers & 409 conflict refresh `onError` across all mutation hooks + 403/404 `ErrorState` across all 3 detail pages + 4xx no-retry + UTC date-only `formatDate` fix; added dev-only `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1`, `OpenApiConfig` (`@Profile("dev")`), dev-gated `SecurityConfig`, `OpenApiDevIT` (2) + `SecurityConfigIT` non-dev test (1); `./mvnw verify` (352) + `npm run build && npm run lint` green |
-| 034 | Freshness and cache invalidation | ⏳ | |
+| 034 | Freshness and cache invalidation | ✅ | Defined shared `POLL_INTERVAL_MS = 30_000` & `QUERY_ROOTS` in `lib/queryClient.ts` (`refetchOnWindowFocus: true`, `refetchIntervalInBackground: false`); enabled 30s polling across all 11 live query hooks (`useClaims`, `useClaim`, `useClaimTimeline`, `useInformationRequests`, `useClaimDocuments`, `useQueue`, `useClaimAssignments`, `useDashboard`, `useWorkload`, `usePerformance`, `useLiabilityExposure`); unified complete cross-module cache invalidation on success & 409/403/404 across all mutations (incl. `useSubmitClaim` invalidating queue/management); `npm run build && npm run lint` green (live 2-session 30s polling check scheduled in Ticket 036) |
 | 035 | Mandatory test suite check | ⏳ | |
 | 036 | Demo script, run check, final docs | ⏳ | |
 
@@ -84,6 +84,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Phase 3A Frontend Core (Tickets 025–028): auth context/storage/guards/pages (`LoginPage`, `RegisterPage` with auto-login, `RequireAuth`/`RequireRole`/`RedirectHome`, Axios Bearer + 401 cache clear), shared UI components (`StatusBadge`, `PageHeader`, `EmptyState`, `ErrorState`, `Money`, `ConfirmDialog`, `PaginationControls`) and responsive role layouts (`AppShell`, `ClaimantLayout`, `OfficerLayout`, `ManagerLayout`), plus complete Claimant portal (`ClaimantOverviewPage`, `ClaimantClaimsPage`, `SubmitClaimPage`, `ClaimantClaimDetailPage`, `ClaimHeaderCard`, `ClaimTimeline`, `InformationRequestsSection`, `DocumentList`, `DocumentUploadCard`); `npm run build` (`tsc -b && vite build`) and `npm run lint` (`oxlint`) green with 0 errors and 0 warnings in authored files.
 - 2026-11-29 — Phase 3B Frontend Core (Tickets 029–032 — Phase 3 Complete): Officer portal (`OfficerOverviewPage`, `OfficerQueuePage` with FIFO ordering & 409 `CLAIM_ALREADY_ASSIGNED` conflict handling, `OfficerMyClaimsPage` with status tabs & filters, `OfficerAssessmentPage` with `allowedActions`-gated Pick Up / Request Information / Approve / Reject / Settle / Release dialogs, `OfficerTeamPage` read-only Workload & Performance tabs per OQ-04), Manager portal (`ManagerDashboardPage` with status/type breakdowns, queue ageing & per-currency exposure summary, `ManagerClaimsPage` search & filters, `ManagerClaimDetailPage` with `ReassignClaimDialog` & OQ-01 override Approve/Reject notices, `ManagerWorkloadPage`, `ManagerPerformancePage` with UTC date range filter & null-safe `—` hours, `ManagerLiabilityPage` strictly per-currency totals & `groupBy=none|market|claimType`), and removal of `ComingSoonPage` (zero placeholder routes remain); `npm run build` + `npm run lint` green with 0 errors and 0 warnings in authored files.
 - 2026-11-29 — Ticket 033 (Contract alignment & dev-only OpenAPI): Audited every backend controller/DTO/error code against frontend `types.ts`/`api.ts`/`schemas.ts` and feature specs; added `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1` (new dependency, enabled in `dev` profile only via `application.yml`, `OpenApiConfig`, and `SecurityConfig`), added 409 conflict cache refresh across all mutation hooks and 403/404 `ErrorState` across all three detail pages, fixed UTC parsing in `formatDate` for date-only `LocalDate` strings, aligned `feature-specs/README.md` & `reporting-and-liability-exposure.md`; verified with `OpenApiDevIT` + `SecurityConfigIT` (`./mvnw verify`: 280 unit/slice + 72 integration = 352 passing; `npm run build && npm run lint` green).
+- 2026-11-29 — Ticket 034 (Freshness & cache invalidation — Phase 4 Complete): Centralized `POLL_INTERVAL_MS = 30_000` and `QUERY_ROOTS` in `lib/queryClient.ts` (`refetchOnWindowFocus: true`, `refetchIntervalInBackground: false`), enabled consistent 30s polling on all 11 live query hooks (claim detail, timeline, info requests, documents, assignments, shared queue, claims lists, and all 4 management reports) removing ad-hoc call-site overrides, and ensured every mutation across `claims`, `assignments`, `documents`, and `decisions` invalidates all affected query keys on success and conflict; `npm run build && npm run lint` green (0 errors, 0 authored warnings; live multi-session polling check executed in Ticket 036).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.

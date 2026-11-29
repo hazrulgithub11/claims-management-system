@@ -69,10 +69,11 @@ function OverviewSkeleton() {
 
 export function ClaimantOverviewPage() {
   const { user } = useAuth()
-  const claimsQuery = useClaims(
-    { page: 0, size: 100, sort: 'createdAt,desc' },
-    { refetchInterval: 30_000 },
-  )
+  const claimsQuery = useClaims({
+    page: 0,
+    size: 100,
+    sort: 'createdAt,desc',
+  })
 
   const claims = claimsQuery.data?.content ?? []
   const totalClaims = claimsQuery.data?.totalElements ?? 0

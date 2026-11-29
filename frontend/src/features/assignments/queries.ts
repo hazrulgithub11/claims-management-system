@@ -23,15 +23,15 @@ import {
   isForbiddenOrNotFoundError,
   parseProblem,
 } from '@/lib/api'
+import { POLL_INTERVAL_MS, QUERY_ROOTS } from '@/lib/queryClient'
 
 export const assignmentKeys = {
-  all: ['assignments'] as const,
-  queueRoot: ['assignments', 'queue'] as const,
+  all: QUERY_ROOTS.assignments,
+  queueRoot: QUERY_ROOTS.queue,
   queue: (filters: QueueFilters = {}) =>
     [...assignmentKeys.queueRoot, filters] as const,
-  history: (claimId: number) =>
-    [...assignmentKeys.all, 'history', claimId] as const,
-  officers: ['users', 'officers'] as const,
+  history: (claimId: number) => QUERY_ROOTS.assignmentHistory(claimId),
+  officers: QUERY_ROOTS.officers,
 }
 
 export function useQueue(
@@ -43,7 +43,8 @@ export function useQueue(
     queryFn: () => getQueue(filters),
     placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
-    refetchInterval: options?.refetchInterval ?? false,
+    refetchInterval: options?.refetchInterval ?? POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -55,7 +56,8 @@ export function useClaimAssignments(claimId: number | undefined) {
         : assignmentKeys.all,
     queryFn: () => getClaimAssignments(claimId as number),
     enabled: claimId !== undefined && Number.isFinite(claimId) && claimId > 0,
-    refetchInterval: 30_000,
+    refetchInterval: POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -64,7 +66,7 @@ export function useOfficers(options?: { enabled?: boolean }) {
     queryKey: assignmentKeys.officers,
     queryFn: listActiveOfficers,
     enabled: options?.enabled ?? true,
-    staleTime: 30_000,
+    staleTime: POLL_INTERVAL_MS,
   })
 }
 
@@ -83,7 +85,8 @@ function invalidateAssignmentState(
   void queryClient.invalidateQueries({
     queryKey: claimKeys.infoRequests(claimId),
   })
-  void queryClient.invalidateQueries({ queryKey: ['management'] })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.documents(claimId) })
+  void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.management })
 }
 
 export function usePickUpClaim() {

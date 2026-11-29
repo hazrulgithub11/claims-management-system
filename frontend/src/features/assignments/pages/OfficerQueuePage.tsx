@@ -51,15 +51,12 @@ export function OfficerQueuePage() {
   const [marketFilter, setMarketFilter] = useState<string>(ALL_VALUE)
 
   const marketsQuery = useMarkets()
-  const queueQuery = useQueue(
-    {
-      page,
-      size: PAGE_SIZE,
-      type: typeFilter === ALL_VALUE ? undefined : typeFilter,
-      market: marketFilter === ALL_VALUE ? undefined : marketFilter,
-    },
-    { refetchInterval: 15_000 },
-  )
+  const queueQuery = useQueue({
+    page,
+    size: PAGE_SIZE,
+    type: typeFilter === ALL_VALUE ? undefined : typeFilter,
+    market: marketFilter === ALL_VALUE ? undefined : marketFilter,
+  })
   const pickUpMutation = usePickUpClaim()
 
   const hasActiveFilters =

@@ -55,17 +55,14 @@ export function ClaimantClaimsPage() {
   const [sort, setSort] = useState<string>('createdAt,desc')
 
   const marketsQuery = useMarkets()
-  const claimsQuery = useClaims(
-    {
-      page,
-      size: PAGE_SIZE,
-      sort,
-      status: statusFilter === ALL_VALUE ? undefined : statusFilter,
-      type: typeFilter === ALL_VALUE ? undefined : typeFilter,
-      market: marketFilter === ALL_VALUE ? undefined : marketFilter,
-    },
-    { refetchInterval: 30_000 },
-  )
+  const claimsQuery = useClaims({
+    page,
+    size: PAGE_SIZE,
+    sort,
+    status: statusFilter === ALL_VALUE ? undefined : statusFilter,
+    type: typeFilter === ALL_VALUE ? undefined : typeFilter,
+    market: marketFilter === ALL_VALUE ? undefined : marketFilter,
+  })
 
   const hasActiveFilters =
     statusFilter !== ALL_VALUE ||

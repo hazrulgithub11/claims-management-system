@@ -93,19 +93,16 @@ export function ManagerClaimsPage() {
       ? Number(officerFilter)
       : undefined
 
-  const claimsQuery = useClaims(
-    {
-      page,
-      size: PAGE_SIZE,
-      sort,
-      q: debouncedQuery !== '' ? debouncedQuery : undefined,
-      status: statusFilter === ALL_VALUE ? undefined : statusFilter,
-      type: typeFilter === ALL_VALUE ? undefined : typeFilter,
-      market: marketFilter === ALL_VALUE ? undefined : marketFilter,
-      officerId: parsedOfficerId,
-    },
-    { refetchInterval: 30_000 },
-  )
+  const claimsQuery = useClaims({
+    page,
+    size: PAGE_SIZE,
+    sort,
+    q: debouncedQuery !== '' ? debouncedQuery : undefined,
+    status: statusFilter === ALL_VALUE ? undefined : statusFilter,
+    type: typeFilter === ALL_VALUE ? undefined : typeFilter,
+    market: marketFilter === ALL_VALUE ? undefined : marketFilter,
+    officerId: parsedOfficerId,
+  })
 
   const updateUrlParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams)

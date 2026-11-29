@@ -12,6 +12,7 @@ import type {
   SettleClaimRequest,
 } from '@/features/decisions/types'
 import { isConflictError, isForbiddenOrNotFoundError } from '@/lib/api'
+import { QUERY_ROOTS } from '@/lib/queryClient'
 
 function invalidateAfterDecision(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -22,13 +23,14 @@ function invalidateAfterDecision(
   void queryClient.invalidateQueries({
     queryKey: claimKeys.infoRequests(claimId),
   })
+  void queryClient.invalidateQueries({ queryKey: claimKeys.documents(claimId) })
   void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
   void queryClient.invalidateQueries({
     queryKey: assignmentKeys.history(claimId),
   })
   void queryClient.invalidateQueries({ queryKey: assignmentKeys.queueRoot })
   void queryClient.invalidateQueries({ queryKey: assignmentKeys.officers })
-  void queryClient.invalidateQueries({ queryKey: ['management'] })
+  void queryClient.invalidateQueries({ queryKey: QUERY_ROOTS.management })
 }
 
 export function useApproveClaim(claimId: number) {
