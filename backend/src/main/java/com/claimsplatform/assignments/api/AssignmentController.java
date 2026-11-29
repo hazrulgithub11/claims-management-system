@@ -1,11 +1,14 @@
 package com.claimsplatform.assignments.api;
 
 import com.claimsplatform.assignments.application.AssignmentService;
+import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
 import com.claimsplatform.claims.api.dto.ClaimSummaryResponse;
 import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.shared.api.PageResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,5 +31,10 @@ public class AssignmentController {
 			@RequestParam(required = false) String market
 	) {
 		return ResponseEntity.ok(assignmentService.getSharedQueue(page, size, type, market));
+	}
+
+	@PostMapping("/claims/{id}/assign")
+	public ResponseEntity<ClaimDetailResponse> pickUpClaim(@PathVariable Long id) {
+		return ResponseEntity.ok(assignmentService.pickUpClaim(id));
 	}
 }
