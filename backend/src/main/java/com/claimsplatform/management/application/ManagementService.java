@@ -2,16 +2,30 @@ package com.claimsplatform.management.application;
 
 import com.claimsplatform.claims.domain.ClaimStatus;
 import com.claimsplatform.claims.domain.ClaimType;
+import com.claimsplatform.management.api.dto.LiabilityBreakdownRowResponse;
+import com.claimsplatform.management.api.dto.LiabilityCurrencyTotalResponse;
+import com.claimsplatform.management.api.dto.LiabilityExposureResponse;
 import com.claimsplatform.management.api.dto.LiabilitySummaryItemResponse;
 import com.claimsplatform.management.api.dto.ManagementDashboardResponse;
 import com.claimsplatform.management.api.dto.OfficerWorkloadResponse;
+import com.claimsplatform.management.api.dto.PersonPerformanceResponse;
+import com.claimsplatform.management.api.dto.TeamPerformanceResponse;
+import com.claimsplatform.management.api.dto.TeamPerformanceSummaryResponse;
 import com.claimsplatform.management.api.dto.TeamWorkloadResponse;
+import com.claimsplatform.management.domain.LiabilityGroupBy;
+import com.claimsplatform.management.domain.PerformanceMetricsCalculator;
+import com.claimsplatform.management.domain.PerformanceMetricsCalculator.DateRangeBounds;
 import com.claimsplatform.management.infrastructure.ManagementQueryRepository;
+import com.claimsplatform.management.infrastructure.ManagementQueryRepository.LiabilityBreakdownRow;
 import com.claimsplatform.management.infrastructure.ManagementQueryRepository.LiabilityTotalsRow;
 import com.claimsplatform.management.infrastructure.ManagementQueryRepository.OfficerWorkloadRow;
+import com.claimsplatform.management.infrastructure.ManagementQueryRepository.PersonPerformanceRow;
 import com.claimsplatform.shared.api.MoneyFormatter;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,10 +103,135 @@ public class ManagementService {
 		return new TeamWorkloadResponse(generatedAt, pendingAssignment, officers);
 	}
 
+	/**
+	 * REP-2 / REP-4 / REP-6 / OQ-06 / OQ-14: computes real-time per-currency liability exposure and optional breakdown.
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	public LiabilityExposureResponse getLiabilityExposure(
+			LiabilityGroupBy groupBy,
+			String market,
+			ClaimType claimType
+	) {
+		LiabilityGroupBy effectiveGroupBy = groupBy != null ? groupBy : LiabilityGroupBy.NONE;
+		Instant generatedAt = Instant.now(clock);
+
+		List<LiabilityCurrencyTotalResponse> totals = queryRepository.findLiabilityTotals(market, claimType).stream()
+				.map(ManagementService::toLiabilityCurrencyTotal)
+				.toList();
+
+		List<LiabilityBreakdownRowResponse> breakdown = effectiveGroupBy == LiabilityGroupBy.NONE
+				? List.of()
+				: queryRepository.findLiabilityBreakdown(effectiveGroupBy, market, claimType).stream()
+						.map(ManagementService::toLiabilityBreakdownRow)
+						.toList();
+
+		return new LiabilityExposureResponse(generatedAt, totals, breakdown);
+	}
+
+	/**
+	 * REP-1 / REP-3 / REP-5 / OQ-04 / OQ-13: computes per-person and team performance metrics over an optional date range.
+	 */
+	@PreAuthorize("hasAnyRole('MANAGER', 'OFFICER')")
+	public TeamPerformanceResponse getPerformance(LocalDate from, LocalDate to) {
+		DateRangeBounds bounds = PerformanceMetricsCalculator.toUtcBounds(from, to);
+		Instant generatedAt = Instant.now(clock);
+
+		List<PersonPerformanceRow> rows = queryRepository.findPerformanceMetrics(
+				bounds.fromInclusive(),
+				bounds.toExclusive()
+		);
+
+		long teamProcessed = 0L;
+		long teamApprovals = 0L;
+		long teamRejections = 0L;
+		long teamSettled = 0L;
+		BigDecimal teamHandlingSeconds = BigDecimal.ZERO;
+		long teamHandlingCount = 0L;
+		BigDecimal teamTimeToDecisionSeconds = BigDecimal.ZERO;
+		long teamTimeToDecisionCount = 0L;
+
+		List<PersonPerformanceResponse> people = new ArrayList<>(rows.size());
+		for (PersonPerformanceRow row : rows) {
+			teamProcessed += row.processed();
+			teamApprovals += row.approvals();
+			teamRejections += row.rejections();
+			teamSettled += row.settled();
+			if (row.totalHandlingSeconds() != null && row.handlingCount() > 0) {
+				teamHandlingSeconds = teamHandlingSeconds.add(row.totalHandlingSeconds());
+				teamHandlingCount += row.handlingCount();
+			}
+			if (row.totalTimeToDecisionSeconds() != null && row.timeToDecisionCount() > 0) {
+				teamTimeToDecisionSeconds = teamTimeToDecisionSeconds.add(row.totalTimeToDecisionSeconds());
+				teamTimeToDecisionCount += row.timeToDecisionCount();
+			}
+
+			people.add(new PersonPerformanceResponse(
+					row.userId(),
+					row.name(),
+					row.role(),
+					row.processed(),
+					row.approvals(),
+					row.rejections(),
+					row.settled(),
+					row.releases(),
+					PerformanceMetricsCalculator.averageHoursFromSeconds(
+							row.totalHandlingSeconds(),
+							row.handlingCount()
+					),
+					PerformanceMetricsCalculator.averageHoursFromSeconds(
+							row.totalTimeToDecisionSeconds(),
+							row.timeToDecisionCount()
+					)
+			));
+		}
+
+		TeamPerformanceSummaryResponse team = new TeamPerformanceSummaryResponse(
+				teamProcessed,
+				teamApprovals,
+				teamRejections,
+				teamSettled,
+				PerformanceMetricsCalculator.averageHoursFromSeconds(
+						teamHandlingCount > 0 ? teamHandlingSeconds : null,
+						teamHandlingCount
+				),
+				PerformanceMetricsCalculator.averageHoursFromSeconds(
+						teamTimeToDecisionCount > 0 ? teamTimeToDecisionSeconds : null,
+						teamTimeToDecisionCount
+				)
+		);
+
+		return new TeamPerformanceResponse(generatedAt, from, to, List.copyOf(people), team);
+	}
+
 	private static LiabilitySummaryItemResponse toLiabilitySummaryItem(LiabilityTotalsRow row) {
 		return new LiabilitySummaryItemResponse(
 				row.currency(),
 				MoneyFormatter.format(row.outstandingExposure())
+		);
+	}
+
+	private static LiabilityCurrencyTotalResponse toLiabilityCurrencyTotal(LiabilityTotalsRow row) {
+		return new LiabilityCurrencyTotalResponse(
+				row.currency(),
+				MoneyFormatter.format(row.openEstimatedExposure()),
+				MoneyFormatter.format(row.approvedNotSettled()),
+				MoneyFormatter.format(row.outstandingExposure()),
+				MoneyFormatter.format(row.totalApprovedSettlement()),
+				MoneyFormatter.format(row.totalSettled()),
+				row.openClaimCount(),
+				row.approvedNotSettledCount()
+		);
+	}
+
+	private static LiabilityBreakdownRowResponse toLiabilityBreakdownRow(LiabilityBreakdownRow row) {
+		return new LiabilityBreakdownRowResponse(
+				row.group(),
+				row.currency(),
+				MoneyFormatter.format(row.openEstimatedExposure()),
+				MoneyFormatter.format(row.approvedNotSettled()),
+				MoneyFormatter.format(row.outstandingExposure()),
+				MoneyFormatter.format(row.totalApprovedSettlement()),
+				MoneyFormatter.format(row.totalSettled())
 		);
 	}
 
