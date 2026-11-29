@@ -1,0 +1,20 @@
+spring:
+  config:
+    import: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-at-least-32-bytes-long-for-hs256
+    ttl-minutes: 30
+    issuer: claims-platform
+  cors:
+    allowed-origins: http://localhost:5173
+  storage:
+    dir: ${java.io.tmpdir}/claims-platform-test-uploads
+  markets-raw: XA:USD,XB:EUR,XC:GBP
+  seed:
+    demo-data: false

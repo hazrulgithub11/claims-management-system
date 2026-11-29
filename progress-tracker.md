@@ -38,7 +38,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | # | Ticket | Status | Notes |
 |---|---|---|---|
 | 001 | Repo skeleton and Docker Compose PostgreSQL | ✅ | `postgres:17-alpine` healthy (`POSTGRES_PORT=5433` in local `.env` as host Postgres occupies 5432) |
-| 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ⏳ | |
+| 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ✅ | Boot 4.1.3, Java 21, modular packages, `AppProperties`, `AbstractIntegrationTest` (`postgres:17-alpine`); `./mvnw verify` green |
 | 003 | Flyway baseline schema | ⏳ | |
 | 004 | Dev seeder for staff accounts | ⏳ | |
 | 005 | Global error handling and API conventions | ⏳ | |
