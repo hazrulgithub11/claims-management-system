@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:28 UTC+8 — Ticket 007 completed (JWT resource server, RBAC, CORS).
+**Last updated:** 2026-11-29 17:30 UTC+8 — Ticket 009 completed (append-only same-transaction audit module).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [009](tickets/009-audit-module.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [008](tickets/008-auth-endpoints-register-login-me.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -45,7 +45,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ✅ | `SecurityConfig` (HS256 resource server, fail-fast ≥32B secret, `roles`→`ROLE_*`, URL rules, CORS, RFC 9457 401/403 handlers), `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`; `JwtSecurityTest` (4) + `SecurityConfigIT` (6) green |
 | 008 | Auth endpoints (register, login, me) | ⏳ | |
-| 009 | Audit module | ⏳ | |
+| 009 | Audit module | ✅ | `AuditAction` (12 spec actions), append-only `AuditLogRepository` (`Repository<AuditLog, Long>`), `AuditService` (`@Transactional(MANDATORY)` + `findForClaim`); `AuditModuleIT` (4) proving jsonb persistence, rollback atomicity, mandatory tx & no delete/update methods |
 | 010 | Claim domain and state machine | ⏳ | |
 | 011 | Submit claim + markets config | ⏳ | |
 | 012 | List and view claims (role-scoped) | ⏳ | |
@@ -100,7 +100,7 @@ None.
 | 8 Claimant withdraws pending | ⏳ |
 | 9 Can't withdraw assigned | ⏳ |
 | 10 Invalid transitions rejected | ⏳ |
-| 11 Audit records created | ⏳ |
+| 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
 | 12 Settlement recorded correctly | ⏳ |
 
 ## Outstanding decisions / open questions

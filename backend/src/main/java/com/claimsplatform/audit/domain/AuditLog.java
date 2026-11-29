@@ -53,6 +53,26 @@ public class AuditLog {
 	public AuditLog(
 			AuditEntityType entityType,
 			Long entityId,
+			AuditAction action,
+			Long actorId,
+			String actorRole,
+			Map<String, Object> details,
+			Instant createdAt
+	) {
+		this(
+				entityType,
+				entityId,
+				Objects.requireNonNull(action, "action must not be null").name(),
+				actorId,
+				actorRole,
+				details,
+				createdAt
+		);
+	}
+
+	public AuditLog(
+			AuditEntityType entityType,
+			Long entityId,
 			String action,
 			Long actorId,
 			String actorRole,
