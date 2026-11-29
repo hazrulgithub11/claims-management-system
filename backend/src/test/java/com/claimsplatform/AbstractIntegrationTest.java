@@ -6,11 +6,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.claimsplatform.auth.api.dto.LoginResponse;
 import com.claimsplatform.auth.api.dto.UserResponse;
 import com.claimsplatform.auth.application.JwtTokenService;
+import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
+import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.users.domain.User;
 import com.claimsplatform.users.domain.UserRole;
 import com.claimsplatform.users.infrastructure.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -122,6 +125,33 @@ public abstract class AbstractIntegrationTest {
 			request.addHeader(HttpHeaders.AUTHORIZATION, bearerHeader(token));
 			return request;
 		};
+	}
+
+	protected ClaimDetailResponse submitClaim(
+			String claimantToken,
+			ClaimType claimType,
+			String market,
+			LocalDate incidentDate,
+			String incidentDescription,
+			String estimatedLoss
+	) throws Exception {
+		String body = helperJsonMapper.writeValueAsString(Map.of(
+				"claimType", claimType.name(),
+				"market", market,
+				"incidentDate", incidentDate.toString(),
+				"incidentDescription", incidentDescription,
+				"estimatedLoss", estimatedLoss
+		));
+		MvcResult result = helperMockMvc.perform(post("/api/claims")
+						.with(bearer(claimantToken))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andExpect(status().isCreated())
+				.andReturn();
+		return helperJsonMapper.readValue(
+				result.getResponse().getContentAsString(),
+				ClaimDetailResponse.class
+		);
 	}
 
 	protected String bearerHeader(String token) {

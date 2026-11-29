@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:38 UTC+8 — Phase 2A completed (Tickets 007, 009, 008, 010 all green).
+**Last updated:** 2026-11-29 17:45 UTC+8 — Ticket 011 completed (claim submission + markets config).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [011](tickets/011-submit-claim-and-markets-config.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [012](tickets/012-list-and-view-claims-role-scoped.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -47,7 +47,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 008 | Auth endpoints (register, login, me) | ✅ | `UserService` boundary, `AuthController`/`AuthService`, DTOs + `@MaxUtf8Bytes(72)`, `AbstractIntegrationTest` auth helpers; `AuthValidationTest` (3) + `AuthEndpointsIT` (7 covering AC 1–8) green |
 | 009 | Audit module | ✅ | `AuditAction` (12 spec actions), append-only `AuditLogRepository` (`Repository<AuditLog, Long>`), `AuditService` (`@Transactional(MANDATORY)` + `findForClaim`); `AuditModuleIT` (4) proving jsonb persistence, rollback atomicity, mandatory tx & no delete/update methods |
 | 010 | Claim domain and state machine | ✅ | `ClaimStatus` helpers, role-aware `ClaimTransition` (incl. OQ-01 manager override), `Claim` domain mutation methods, `AllowedActionsCalculator`, `ClaimRepository` (sequence + atomic conditional updates), `ClaimLifecycleService`; `ClaimStateMachineTest` (228) + `AllowedActionsCalculatorTest` (4) + `ClaimLifecycleServiceIT` (1) green |
-| 011 | Submit claim + markets config | ⏳ | |
+| 011 | Submit claim + markets config | ✅ | `MarketsConfigController` (`GET /api/config/markets`), `ClaimController`/`ClaimService` (`POST /api/claims`), `ClaimReferenceGenerator`, `ClaimResponseMapper` (OQ-10 masking + `allowedActions`), field-level `BadRequestException`; `ClaimReferenceGeneratorTest` (2) + `CreateClaimRequestValidationTest` (2) + `ClaimResponseMapperTest` (1) + `ClaimSubmissionIT` (5) green |
 | 012 | List and view claims (role-scoped) | ⏳ | |
 | 013 | Withdraw claim | ⏳ | |
 | 014 | Shared queue | ⏳ | |
