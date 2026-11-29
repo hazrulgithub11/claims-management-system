@@ -1,0 +1,126 @@
+# Progress Tracker
+
+> Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
+
+**Last updated:** 2026-11-29 — documentation and planning foundation created. **No application code exists yet.**
+
+## Overall status
+
+| Item | Status |
+|---|---|
+| Documentation foundation (5 core docs, README, journal, .env.example) | ✅ Done (2026-11-29) |
+| Architecture decisions (ADR-0001 … ADR-0012) | ✅ Done |
+| Feature specs (9) | ✅ Done |
+| Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
+| GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
+| Application code | ⏳ Not started |
+
+**Current milestone:** Phase 1 — Foundation. **Next ticket:** [001](tickets/001-repo-skeleton-and-docker-compose-postgresql.md).
+
+**Build time used (assessment clock):** 0 h of 5 h cap. (Record start time when ticket 001 begins.)
+
+## Phases
+
+| Phase | Goal | Tickets | Status |
+|---|---|---|---|
+| 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ⏳ Not started |
+| 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ⏳ Not started |
+| 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
+| 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
+| 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
+
+Suggested time budget (PROPOSED): Phase 1 ≈ 35 min · Phase 2 ≈ 110 min · Phase 3 ≈ 75 min · Phase 4 ≈ 20 min · Phase 5 ≈ 30 min → ≈ 4.5 h, leaving buffer under the 5 h cap. If behind schedule, cut in this order: ticket 033 OpenAPI → 032 charts (show tables only) → officer "Team" page → 028 document linking in info responses. Never cut the 12 mandatory tests.
+
+## Ticket checklist
+
+Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in notes)
+
+| # | Ticket | Status | Notes |
+|---|---|---|---|
+| 001 | Repo skeleton and Docker Compose PostgreSQL | ⏳ | |
+| 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ⏳ | |
+| 003 | Flyway baseline schema | ⏳ | |
+| 004 | Dev seeder for staff accounts | ⏳ | |
+| 005 | Global error handling and API conventions | ⏳ | |
+| 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ⏳ | |
+| 007 | Security configuration (JWT resource server, BCrypt, CORS) | ⏳ | |
+| 008 | Auth endpoints (register, login, me) | ⏳ | |
+| 009 | Audit module | ⏳ | |
+| 010 | Claim domain and state machine | ⏳ | |
+| 011 | Submit claim + markets config | ⏳ | |
+| 012 | List and view claims (role-scoped) | ⏳ | |
+| 013 | Withdraw claim | ⏳ | |
+| 014 | Shared queue | ⏳ | |
+| 015 | Atomic pickup | ⏳ | |
+| 016 | Release claim | ⏳ | |
+| 017 | Manager reassign + officers list + assignment history | ⏳ | |
+| 018 | Documents upload / list / download | ⏳ | |
+| 019 | Request and respond to information | ⏳ | |
+| 020 | Approve and reject | ⏳ | |
+| 021 | Settle | ⏳ | |
+| 022 | Management dashboard and workload | ⏳ | |
+| 023 | Performance and liability exposure | ⏳ | |
+| 024 | Claim timeline | ⏳ | |
+| 025 | Frontend auth (context, login, register, guards) | ⏳ | |
+| 026 | Role layouts and navigation | ⏳ | |
+| 027 | Claimant overview, list, submit | ⏳ | |
+| 028 | Claimant claim detail (timeline, documents, info response, withdraw) | ⏳ | |
+| 029 | Officer queue and my claims | ⏳ | |
+| 030 | Officer assessment page | ⏳ | |
+| 031 | Manager claims search and claim actions | ⏳ | |
+| 032 | Manager and team reports pages | ⏳ | |
+| 033 | Contract alignment + optional OpenAPI | ⏳ | |
+| 034 | Freshness and cache invalidation | ⏳ | |
+| 035 | Mandatory test suite check | ⏳ | |
+| 036 | Demo script, run check, final docs | ⏳ | |
+
+## Completed tasks
+- 2026-11-29 — Planning: read original brief and owner's implementation spec; researched versions against official sources; wrote core docs, 12 ADRs, 9 feature specs, 36 tickets, issues.json.
+
+## Pending tasks (outside tickets)
+- Owner: review OPEN QUESTIONs below and confirm or change defaults.
+- Owner: create GitHub issues from `tickets/issues.json` (command in [tickets/README.md](tickets/README.md)).
+- Owner: choose local seed passwords in `.env` (copy from `.env.example`).
+
+## Known bugs
+None (no code yet).
+
+## Testing status
+
+| Mandatory test (see [code-standards.md §8.2](code-standards.md#82-mandatory-tests-confirmed-owner--must-all-exist-and-pass)) | Status |
+|---|---|
+| 1 Claimant can't access another's claim | ⏳ not written |
+| 2 Officer can't process another's claim | ⏳ |
+| 3 Officer sees queue | ⏳ |
+| 4 Concurrent pickup — one winner | ⏳ |
+| 5 Manager approves/rejects any | ⏳ |
+| 6 Officer releases own with reason | ⏳ |
+| 7 Released → PENDING_ASSIGNMENT | ⏳ |
+| 8 Claimant withdraws pending | ⏳ |
+| 9 Can't withdraw assigned | ⏳ |
+| 10 Invalid transitions rejected | ⏳ |
+| 11 Audit records created | ⏳ |
+| 12 Settlement recorded correctly | ⏳ |
+
+## Outstanding decisions / open questions
+
+Each has a working default so implementation can proceed. Defaults are **PROPOSED** until the owner confirms. Specs refer to these IDs.
+
+| ID | Question | Default used | Where |
+|---|---|---|---|
+| OQ-01 | Can a manager approve/reject a claim that is waiting for information (`INFORMATION_REQUESTED`)? | Yes, as an override; the open request becomes CLOSED. Officers cannot. | claim-assessment |
+| OQ-02 | When is the settlement amount recorded — at approval or at settlement? | At approval (required, > 0). Settle only marks SETTLED; amount unchanged. | claim-assessment |
+| OQ-03 | Can an officer release a claim while it is `INFORMATION_REQUESTED`? | No — owner lifecycle only lists release from UNDER_REVIEW. Manager can reassign instead. | claim-assignment |
+| OQ-04 | Brief says claims **staff** see team workload and performance; owner lists these under Manager. Do officers get access? | Officers get read-only workload + performance; dashboard and liability stay manager-only. | management-dashboard, reporting |
+| OQ-05 | Which six markets? (brief does not name them) | Configurable list `APP_MARKETS` (code:currency pairs). Example values in `.env.example` are placeholders, not a claim about the real markets. | claim-submission |
+| OQ-06 | Currency handling across markets? | Currency derived from market; amounts reported per currency; no FX conversion. | claim-submission, reporting |
+| OQ-07 | Type-specific claim fields (e.g. vehicle registration, property address)? | None in MVP; common fields only. | claim-submission |
+| OQ-08 | Document limits? | PDF/JPEG/PNG, 10 MB per file, 20 per claim. | document-management |
+| OQ-09 | Team structure (one team or several)? | One team = all active officers. | assignment, dashboard |
+| OQ-10 | What may claimants see about internal handling (officer names, release/reassign reasons)? | Hidden: officers shown as "Claims officer"; release/reassign reasons hidden; decisions and info requests shown. | audit-log, assessment |
+| OQ-11 | Who can upload documents and in which statuses? | Claimant only, while PENDING_ASSIGNMENT / UNDER_REVIEW / INFORMATION_REQUESTED. | document-management |
+| OQ-12 | Is a reason mandatory for rejection and approval? | Rejection: mandatory. Approval: optional note. | claim-assessment |
+| OQ-13 | Definition of "processing time"? | Avg. first assignment → decision, and avg. submission → decision, in hours; null if no data. | reporting |
+| OQ-14 | Exposure formula? | Outstanding = open estimated loss (undecided claims) + approved-not-settled amounts; per currency. | reporting |
+
+Technical decisions taken during planning that the owner may want to review (all recorded in ADRs): Spring Boot **4.1** instead of 3.x (3.x is out of OSS support — ADR-0002); React Router **8** (ADR-0002); Flyway (ADR-0003); resource-server JWT (ADR-0004); conditional UPDATE for pickup (ADR-0005).

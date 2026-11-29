@@ -1,0 +1,75 @@
+# AI Working Journal
+
+> Required by the assessment brief: "a running log … of what you asked the AI, what you accepted, what you challenged, and what you overrode, with brief reasoning. Does not need to be polished."
+>
+> Rules: facts only; newest entry at the bottom; never rewrite past entries (add a correction entry instead). Times in Asia/Kuala_Lumpur (UTC+8). See [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal).
+
+## Entry template
+
+```markdown
+### YYYY-MM-DD HH:MM — <short title>
+- **Tool / agent:** <which AI tool>
+- **Asked:** <what I asked the AI to do>
+- **AI proposed / produced:** <short summary>
+- **Accepted:** <what I kept, and why>
+- **Challenged:** <what I questioned; what the answer was>
+- **Overrode:** <what I changed or rejected, and why>
+- **Links:** <ticket / commit / ADR>
+```
+
+---
+
+## Entries
+
+### 2026-11-29 — Planning phase: documentation foundation requested
+- **Tool / agent:** Grok Bot (research and documentation assistant)
+- **Asked:** Build the documentation and planning foundation for the claims platform from my master implementation prompt, without needing my input, so another AI coding tool can build the app later without our chat history.
+- **AI proposed / produced:** Core docs (project overview, architecture, AI workflow rules, code standards, progress tracker), README, `.env.example`, 12 ADRs, 9 feature specs, 36 tickets and `tickets/issues.json`.
+- **Accepted:** Pending my review of the documents.
+- **Challenged:** —
+- **Overrode:** —
+- **Links:** all files in this commit
+
+### 2026-11-29 — Scope correction: docs first, no application code
+- **Tool / agent:** Grok Bot
+- **Asked:** After the AI said it would start building the app, I corrected it: its task is only the foundation (docs, decisions, specs, tickets), not app code; and no cloud coding agent — research and docs only.
+- **AI proposed / produced:** Switched to documentation only. No `pom.xml`, `package.json` or source folders were created.
+- **Accepted:** Docs-first scope.
+- **Overrode:** The AI's initial plan to implement the application in this phase.
+- **Links:** [ai-workflow-rules.md](ai-workflow-rules.md)
+
+### 2026-11-29 — Brief vs my spec: Angular → React
+- **Tool / agent:** Grok Bot
+- **Asked:** Compare my spec with the original brief.
+- **AI proposed / produced:** Pointed out that the brief prefers Angular for the frontend while my spec uses React; recommended keeping my choice and documenting the reasoning because the panel will ask.
+- **Accepted:** Keep React (my confirmed stack); one application with three role layouts keeps the brief's "same application" requirement.
+- **Overrode:** The brief's *preferred* framework (Angular). Reason: "preferred", not required; I can defend React line by line within the time cap.
+- **Links:** [ADR-0006](architecture-decisions/ADR-0006-react-instead-of-angular.md)
+
+### 2026-11-29 — Brief vs my spec: Kafka scoped out
+- **Tool / agent:** Grok Bot
+- **Asked:** (same comparison)
+- **AI proposed / produced:** Pointed out the brief prefers REST **and** Kafka and asks me to decide what uses which. Wrote the reasoning for REST only: one deployable, no independent consumers in scope, atomic pickup and audit need synchronous transactions; listed which events would move to Kafka later with an outbox.
+- **Accepted:** REST only; optional `@Async` for non-critical notifications; status freshness via polling.
+- **Overrode:** The brief's preferred use of Kafka. Reason: cost in a 5-hour build outweighs the benefit; I must be ready to explain this in the walkthrough.
+- **Links:** [ADR-0007](architecture-decisions/ADR-0007-rest-only-no-kafka.md)
+
+### 2026-11-29 — Brief requires an AI working journal
+- **Tool / agent:** Grok Bot
+- **AI proposed / produced:** Noted that the brief requires this journal as a deliverable (my spec did not list it) and created this file.
+- **Accepted:** Yes.
+
+### 2026-11-29 — Version research changed planning assumptions
+- **Tool / agent:** Grok Bot
+- **AI proposed / produced:** Planning had assumed Spring Boot 3.x / Spring Security 6 / React Router 7. Checking official sources showed Spring Boot 3.5 open-source support ended on 2026-06-30 and start.spring.io only offers Boot 4.x, which brings Spring Security 7 and Jackson 3; React Router's current major is 8. Proposed Spring Boot 4.1.x, Java 21, PostgreSQL 17, React Router 8 (data mode).
+- **Accepted:** Pending my review (PROPOSED in ADR-0002).
+- **Challenged:** —
+- **Links:** [ADR-0002](architecture-decisions/ADR-0002-technology-baseline-and-versions.md)
+
+### 2026-11-29 — Docs made tool-neutral
+- **Tool / agent:** Grok Bot
+- **Asked:** Drop instructions specific to one coding tool; write the docs for "the implementing AI coding agent" in general.
+- **AI proposed / produced:** No tool-specific rules files or handoff sections were added; the read order lives in README and ai-workflow-rules.
+- **Accepted:** Yes.
+
+<!-- Implementation-phase entries go below this line. -->
