@@ -10,6 +10,7 @@ import com.claimsplatform.claims.api.dto.WithdrawClaimRequest;
 import com.claimsplatform.claims.domain.Claim;
 import com.claimsplatform.claims.domain.ClaimReferenceGenerator;
 import com.claimsplatform.claims.domain.ClaimStatus;
+import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.claims.infrastructure.ClaimRepository;
 import com.claimsplatform.claims.infrastructure.ClaimSpecifications;
 import com.claimsplatform.shared.api.MoneyFormatter;
@@ -247,6 +248,34 @@ public class ClaimService {
 		);
 
 		return claimResponseMapper.toDetail(withdrawn, currentUser);
+	}
+
+	/**
+	 * ASG-2 / ASG-9: lists PENDING_ASSIGNMENT claims ordered oldest first for the shared staff queue.
+	 */
+	@Transactional(readOnly = true)
+	public PageResponse<ClaimSummaryResponse> listPendingQueue(
+			int page,
+			int size,
+			ClaimType claimType,
+			String market,
+			CurrentUser viewer
+	) {
+		Objects.requireNonNull(viewer, "viewer must not be null");
+		Sort oldestFirst = Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
+		Pageable pageable = buildPageable(page, size, oldestFirst);
+
+		List<Specification<Claim>> specs = new ArrayList<>();
+		specs.add(ClaimSpecifications.withStatus(ClaimStatus.PENDING_ASSIGNMENT));
+		if (claimType != null) {
+			specs.add(ClaimSpecifications.withClaimType(claimType));
+		}
+		if (market != null && !market.isBlank()) {
+			specs.add(ClaimSpecifications.withMarket(market));
+		}
+
+		Page<Claim> result = claimRepository.findAll(Specification.allOf(specs), pageable);
+		return claimResponseMapper.toSummaryPage(result, viewer);
 	}
 
 	/**

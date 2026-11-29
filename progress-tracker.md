@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:50 UTC+8 — Ticket 013 completed (claim withdrawal endpoint; Mandatory Tests #8 & #9 green).
+**Last updated:** 2026-11-29 17:52 UTC+8 — Ticket 014 completed (shared pending queue endpoint; Mandatory Test #3 green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [014](tickets/014-shared-queue-endpoint.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [015](tickets/015-atomic-pickup.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -50,7 +50,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 011 | Submit claim + markets config | ✅ | `MarketsConfigController` (`GET /api/config/markets`), `ClaimController`/`ClaimService` (`POST /api/claims`), `ClaimReferenceGenerator`, `ClaimResponseMapper` (OQ-10 masking + `allowedActions`), field-level `BadRequestException`; `ClaimReferenceGeneratorTest` (2) + `CreateClaimRequestValidationTest` (2) + `ClaimResponseMapperTest` (1) + `ClaimSubmissionIT` (5) green |
 | 012 | List and view claims (role-scoped) | ✅ | `GET /api/claims` (role scoping, `status`/`type`/`market`/`q`/`officerId`/`scope` filters, whitelisted `sort`, `size` cap 100, `PageResponse<ClaimSummaryResponse>`) + `GET /api/claims/{id}` (claimant non-owner 404, officer non-assigned/non-queue 403 `CLAIM_NOT_ASSIGNED_TO_YOU`, manager all); `ClaimServicePaginationAndSortTest` (2) + `ClaimAccessIT` (4, incl. Mandatory Test #1) green |
 | 013 | Withdraw claim | ✅ | `POST /api/claims/{id}/withdraw` (`WithdrawClaimRequest` reason 5–1000 chars, atomic conditional withdraw on `claimant_id` + `PENDING_ASSIGNMENT`, sets `withdrawal_reason`/`withdrawn_at`, audit `CLAIM_WITHDRAWN`); `WithdrawClaimIT` (4, incl. Mandatory Tests #8 & #9) green |
-| 014 | Shared queue | ⏳ | |
+| 014 | Shared queue | ✅ | `GET /api/assignments/queue` (`AssignmentController`/`AssignmentService` delegating to `ClaimService.listPendingQueue`, `PENDING_ASSIGNMENT` only, oldest-first `createdAt ASC`, `type`/`market` filters, pagination); `AssignmentQueueIT` (2, incl. Mandatory Test #3) green |
 | 015 | Atomic pickup | ⏳ | |
 | 016 | Release claim | ⏳ | |
 | 017 | Manager reassign + officers list + assignment history | ⏳ | |
@@ -93,7 +93,7 @@ None.
 |---|---|
 | 1 Claimant can't access another's claim | ✅ passing (`ClaimAccessIT.claimantCannotReadAnotherClaimantsClaim`) |
 | 2 Officer can't process another's claim | ⏳ |
-| 3 Officer sees queue | ⏳ |
+| 3 Officer sees queue | ✅ passing (`AssignmentQueueIT.officerSeesSharedPendingQueue`) |
 | 4 Concurrent pickup — one winner | ⏳ |
 | 5 Manager approves/rejects any | ⏳ |
 | 6 Officer releases own with reason | ⏳ |
