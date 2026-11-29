@@ -6,6 +6,7 @@ import com.claimsplatform.audit.domain.AuditEntityType;
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
 import com.claimsplatform.claims.api.dto.ClaimSummaryResponse;
 import com.claimsplatform.claims.api.dto.CreateClaimRequest;
+import com.claimsplatform.claims.api.dto.WithdrawClaimRequest;
 import com.claimsplatform.claims.domain.Claim;
 import com.claimsplatform.claims.domain.ClaimReferenceGenerator;
 import com.claimsplatform.claims.domain.ClaimStatus;
@@ -219,6 +220,33 @@ public class ClaimService {
 			return claim;
 		}
 		return claim;
+	}
+
+	/**
+	 * WD-1..WD-5: atomically withdraws the authenticated claimant's PENDING_ASSIGNMENT claim with a reason and audit row.
+	 */
+	@PreAuthorize("hasRole('CLAIMANT')")
+	@Transactional
+	public ClaimDetailResponse withdrawClaim(Long claimId, WithdrawClaimRequest request) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		Objects.requireNonNull(request, "request must not be null");
+		CurrentUser currentUser = currentUserProvider.requireCurrentUser();
+
+		Claim withdrawn = claimLifecycleService.withdrawAtomically(claimId, currentUser.id(), request.reason());
+
+		Map<String, Object> auditDetails = new LinkedHashMap<>();
+		auditDetails.put("fromStatus", ClaimStatus.PENDING_ASSIGNMENT.name());
+		auditDetails.put("toStatus", ClaimStatus.WITHDRAWN.name());
+		auditDetails.put("reason", withdrawn.getWithdrawalReason());
+		auditService.record(
+				AuditEntityType.CLAIM,
+				withdrawn.getId(),
+				AuditAction.CLAIM_WITHDRAWN,
+				currentUser,
+				auditDetails
+		);
+
+		return claimResponseMapper.toDetail(withdrawn, currentUser);
 	}
 
 	/**

@@ -3,6 +3,7 @@ package com.claimsplatform.claims.api;
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
 import com.claimsplatform.claims.api.dto.ClaimSummaryResponse;
 import com.claimsplatform.claims.api.dto.CreateClaimRequest;
+import com.claimsplatform.claims.api.dto.WithdrawClaimRequest;
 import com.claimsplatform.claims.application.ClaimListFilter;
 import com.claimsplatform.claims.application.ClaimService;
 import com.claimsplatform.claims.domain.ClaimStatus;
@@ -55,5 +56,13 @@ public class ClaimController {
 	@GetMapping("/{id}")
 	public ResponseEntity<ClaimDetailResponse> getClaim(@PathVariable Long id) {
 		return ResponseEntity.ok(claimService.getClaim(id));
+	}
+
+	@PostMapping("/{id}/withdraw")
+	public ResponseEntity<ClaimDetailResponse> withdrawClaim(
+			@PathVariable Long id,
+			@Valid @RequestBody WithdrawClaimRequest request
+	) {
+		return ResponseEntity.ok(claimService.withdrawClaim(id, request));
 	}
 }

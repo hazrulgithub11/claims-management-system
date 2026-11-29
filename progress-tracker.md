@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:48 UTC+8 — Ticket 012 completed (role-scoped claim listing and detail view; Mandatory Test #1 green).
+**Last updated:** 2026-11-29 17:50 UTC+8 — Ticket 013 completed (claim withdrawal endpoint; Mandatory Tests #8 & #9 green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [013](tickets/013-withdraw-claim.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [014](tickets/014-shared-queue-endpoint.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -49,7 +49,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 010 | Claim domain and state machine | ✅ | `ClaimStatus` helpers, role-aware `ClaimTransition` (incl. OQ-01 manager override), `Claim` domain mutation methods, `AllowedActionsCalculator`, `ClaimRepository` (sequence + atomic conditional updates), `ClaimLifecycleService`; `ClaimStateMachineTest` (228) + `AllowedActionsCalculatorTest` (4) + `ClaimLifecycleServiceIT` (1) green |
 | 011 | Submit claim + markets config | ✅ | `MarketsConfigController` (`GET /api/config/markets`), `ClaimController`/`ClaimService` (`POST /api/claims`), `ClaimReferenceGenerator`, `ClaimResponseMapper` (OQ-10 masking + `allowedActions`), field-level `BadRequestException`; `ClaimReferenceGeneratorTest` (2) + `CreateClaimRequestValidationTest` (2) + `ClaimResponseMapperTest` (1) + `ClaimSubmissionIT` (5) green |
 | 012 | List and view claims (role-scoped) | ✅ | `GET /api/claims` (role scoping, `status`/`type`/`market`/`q`/`officerId`/`scope` filters, whitelisted `sort`, `size` cap 100, `PageResponse<ClaimSummaryResponse>`) + `GET /api/claims/{id}` (claimant non-owner 404, officer non-assigned/non-queue 403 `CLAIM_NOT_ASSIGNED_TO_YOU`, manager all); `ClaimServicePaginationAndSortTest` (2) + `ClaimAccessIT` (4, incl. Mandatory Test #1) green |
-| 013 | Withdraw claim | ⏳ | |
+| 013 | Withdraw claim | ✅ | `POST /api/claims/{id}/withdraw` (`WithdrawClaimRequest` reason 5–1000 chars, atomic conditional withdraw on `claimant_id` + `PENDING_ASSIGNMENT`, sets `withdrawal_reason`/`withdrawn_at`, audit `CLAIM_WITHDRAWN`); `WithdrawClaimIT` (4, incl. Mandatory Tests #8 & #9) green |
 | 014 | Shared queue | ⏳ | |
 | 015 | Atomic pickup | ⏳ | |
 | 016 | Release claim | ⏳ | |
@@ -98,8 +98,8 @@ None.
 | 5 Manager approves/rejects any | ⏳ |
 | 6 Officer releases own with reason | ⏳ |
 | 7 Released → PENDING_ASSIGNMENT | ⏳ |
-| 8 Claimant withdraws pending | ⏳ |
-| 9 Can't withdraw assigned | ⏳ |
+| 8 Claimant withdraws pending | ✅ passing (`WithdrawClaimIT.claimantWithdrawsPendingClaim`) |
+| 9 Can't withdraw assigned | ✅ passing (`WithdrawClaimIT.claimantCannotWithdrawAssignedClaim`) |
 | 10 Invalid transitions rejected | 🔄 unit matrix done (`ClaimStateMachineTest`: 228 tests); API-level IT in 020 |
 | 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
 | 12 Settlement recorded correctly | ⏳ |
