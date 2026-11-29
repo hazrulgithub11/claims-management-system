@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:08 UTC+8 — Ticket 018 completed (document upload, list, streamed download; `./mvnw verify`: 272 unit/slice + 51 IT passing).
+**Last updated:** 2026-11-29 18:12 UTC+8 — Ticket 019 completed (information request & response loop; `./mvnw verify`: 273 unit/slice + 53 IT passing).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [019](tickets/019-request-and-respond-to-information.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [020](tickets/020-approve-and-reject.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -55,7 +55,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 016 | Release claim | ✅ | `POST /api/claims/{id}/release` (`ReleaseClaimRequest` reason 5–1000 chars, officer-own + `UNDER_REVIEW` only per OQ-03, returns to `PENDING_ASSIGNMENT` with null officer, marks assignment `RELEASED` with reason/timestamp, audit `CLAIM_RELEASED`); `ClaimAssignmentTest` (2) + `ReleaseClaimIT` (3, incl. Mandatory Tests #6 & #7) green |
 | 017 | Manager reassign + officers list + assignment history | ✅ | `POST /api/claims/{id}/reassign` (conditional update on expected officer, `INVALID_REASSIGNMENT_TARGET` 400, flush `REASSIGNED` before new `ACTIVE`, audit `CLAIM_REASSIGNED`), `GET /api/users/officers` (`UserController` + batch active counts), `GET /api/claims/{id}/assignments` (newest-first, role-scoped); `ReassignAndHistoryIT` (3) green |
 | 018 | Documents upload / list / download | ✅ | `DocumentStorage` + `LocalDiskDocumentStorage` (`<claimId>/<uuid>.<ext>`, startup dir check, path-traversal guard, rollback cleanup), `DocumentFileValidator` (10 MB, PDF/JPEG/PNG MIME + ext + magic bytes, filename sanitiser), `ClaimDocumentRepository`, `DocumentService`, `DocumentController` (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content` with `nosniff`); `DocumentFileValidatorTest` (4) + `LocalDiskDocumentStorageTest` (3) + `DocumentServiceTest` (1) + `DocumentManagementIT` (3) green |
-| 019 | Request and respond to information | ⏳ | |
+| 019 | Request and respond to information | ✅ | `ClaimInformationRequestRepository`, `InformationRequestService`, `InformationRequestController` (`POST /request-information`, `POST /respond-information` with optional `documentIds` linking, `GET /information-requests` with OQ-10 masking), `ClaimResponseMapper` populated `openInformationRequest`, `ClaimLifecycleService.closeOpenInformationRequestIfPresent`; `ClaimResponseMapperTest` (2) + `InformationRequestIT` (2) green |
 | 020 | Approve and reject | ⏳ | |
 | 021 | Settle | ⏳ | |
 | 022 | Management dashboard and workload | ⏳ | |

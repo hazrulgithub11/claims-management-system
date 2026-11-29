@@ -1,7 +1,10 @@
 package com.claimsplatform.claims.application;
 
 import com.claimsplatform.claims.domain.Claim;
+import com.claimsplatform.claims.domain.ClaimInformationRequest;
 import com.claimsplatform.claims.domain.ClaimStatus;
+import com.claimsplatform.claims.domain.InformationRequestStatus;
+import com.claimsplatform.claims.infrastructure.ClaimInformationRequestRepository;
 import com.claimsplatform.claims.infrastructure.ClaimRepository;
 import com.claimsplatform.shared.error.ClaimAlreadyAssignedException;
 import com.claimsplatform.shared.error.ConflictException;
@@ -16,6 +19,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,10 +43,16 @@ public class ClaimLifecycleService {
 	);
 
 	private final ClaimRepository claimRepository;
+	private final ClaimInformationRequestRepository informationRequestRepository;
 	private final Clock clock;
 
-	public ClaimLifecycleService(ClaimRepository claimRepository, Clock clock) {
+	public ClaimLifecycleService(
+			ClaimRepository claimRepository,
+			ClaimInformationRequestRepository informationRequestRepository,
+			Clock clock
+	) {
 		this.claimRepository = claimRepository;
+		this.informationRequestRepository = informationRequestRepository;
 		this.clock = clock;
 	}
 
@@ -211,6 +221,23 @@ public class ClaimLifecycleService {
 		Claim claim = getRequiredById(claimId);
 		claim.provideInformation(Instant.now(clock));
 		return claimRepository.saveAndFlush(claim);
+	}
+
+	/**
+	 * OQ-01: closes any OPEN information request on a claim (used when a manager decides while waiting for info).
+	 */
+	@Transactional
+	public Optional<Long> closeOpenInformationRequestIfPresent(Long claimId) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		Optional<ClaimInformationRequest> openRequest = informationRequestRepository
+				.findByClaimIdAndStatus(claimId, InformationRequestStatus.OPEN);
+		if (openRequest.isEmpty()) {
+			return Optional.empty();
+		}
+		ClaimInformationRequest request = openRequest.get();
+		request.close();
+		informationRequestRepository.saveAndFlush(request);
+		return Optional.of(request.getId());
 	}
 
 	/**

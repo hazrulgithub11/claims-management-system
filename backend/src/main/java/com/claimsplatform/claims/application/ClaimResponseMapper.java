@@ -2,8 +2,13 @@ package com.claimsplatform.claims.application;
 
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
 import com.claimsplatform.claims.api.dto.ClaimSummaryResponse;
+import com.claimsplatform.claims.api.dto.OpenInformationRequestSummaryResponse;
 import com.claimsplatform.claims.domain.AllowedActionsCalculator;
 import com.claimsplatform.claims.domain.Claim;
+import com.claimsplatform.claims.domain.ClaimInformationRequest;
+import com.claimsplatform.claims.domain.ClaimStatus;
+import com.claimsplatform.claims.domain.InformationRequestStatus;
+import com.claimsplatform.claims.infrastructure.ClaimInformationRequestRepository;
 import com.claimsplatform.shared.api.MoneyFormatter;
 import com.claimsplatform.shared.api.PageResponse;
 import com.claimsplatform.shared.api.PersonSummaryResponse;
@@ -26,28 +31,55 @@ public class ClaimResponseMapper {
 	public static final String MASKED_OFFICER_NAME = "Claims officer";
 
 	private final UserService userService;
+	private final ClaimInformationRequestRepository informationRequestRepository;
 
-	public ClaimResponseMapper(UserService userService) {
+	public ClaimResponseMapper(
+			UserService userService,
+			ClaimInformationRequestRepository informationRequestRepository
+	) {
 		this.userService = userService;
+		this.informationRequestRepository = informationRequestRepository;
 	}
 
 	public ClaimDetailResponse toDetail(Claim claim, CurrentUser viewer) {
 		Objects.requireNonNull(claim, "claim must not be null");
 		Objects.requireNonNull(viewer, "viewer must not be null");
 
+		ClaimInformationRequest openRequest = null;
+		if (claim.getId() != null && claim.getStatus() == ClaimStatus.INFORMATION_REQUESTED) {
+			openRequest = informationRequestRepository
+					.findByClaimIdAndStatus(claim.getId(), InformationRequestStatus.OPEN)
+					.orElse(null);
+		}
+
 		Set<Long> userIds = new LinkedHashSet<>();
 		userIds.add(claim.getClaimantId());
-		if (claim.getCurrentOfficerId() != null && !viewer.isClaimant()) {
-			userIds.add(claim.getCurrentOfficerId());
+		if (!viewer.isClaimant()) {
+			if (claim.getCurrentOfficerId() != null) {
+				userIds.add(claim.getCurrentOfficerId());
+			}
+			if (openRequest != null) {
+				userIds.add(openRequest.getRequestedBy());
+			}
 		}
 
 		Map<Long, User> usersById = userService.findAllByIds(userIds);
-		return toDetail(claim, viewer, usersById);
+		return toDetail(claim, viewer, usersById, openRequest);
 	}
 
 	public ClaimDetailResponse toDetail(Claim claim, CurrentUser viewer, Map<Long, User> usersById) {
+		return toDetail(claim, viewer, usersById, null);
+	}
+
+	public ClaimDetailResponse toDetail(
+			Claim claim,
+			CurrentUser viewer,
+			Map<Long, User> usersById,
+			ClaimInformationRequest openRequest
+	) {
 		PersonSummaryResponse claimant = toPersonSummary(claim.getClaimantId(), usersById);
 		PersonSummaryResponse currentOfficer = toOfficerSummary(claim.getCurrentOfficerId(), viewer, usersById);
+		OpenInformationRequestSummaryResponse openInfoSummary = toOpenInfoSummary(openRequest, viewer, usersById);
 
 		return new ClaimDetailResponse(
 				claim.getId(),
@@ -65,7 +97,7 @@ public class ClaimResponseMapper {
 				claim.getWithdrawalReason(),
 				claim.getWithdrawnAt(),
 				claim.getSettledAt(),
-				null,
+				openInfoSummary,
 				AllowedActionsCalculator.compute(claim, viewer),
 				claim.getCreatedAt(),
 				claim.getUpdatedAt()
@@ -136,5 +168,23 @@ public class ClaimResponseMapper {
 			return new PersonSummaryResponse(null, MASKED_OFFICER_NAME);
 		}
 		return toPersonSummary(officerId, usersById);
+	}
+
+	private OpenInformationRequestSummaryResponse toOpenInfoSummary(
+			ClaimInformationRequest openRequest,
+			CurrentUser viewer,
+			Map<Long, User> usersById
+	) {
+		if (openRequest == null) {
+			return null;
+		}
+		PersonSummaryResponse requestedBy = toOfficerSummary(openRequest.getRequestedBy(), viewer, usersById);
+		return new OpenInformationRequestSummaryResponse(
+				openRequest.getId(),
+				openRequest.getRequestMessage(),
+				requestedBy,
+				openRequest.getRequestedAt(),
+				openRequest.getStatus()
+		);
 	}
 }
