@@ -1,0 +1,372 @@
+[
+  {
+    "title": "[001] Repo skeleton and Docker Compose PostgreSQL",
+    "body": "**Ticket file:** `tickets/001-repo-skeleton-and-docker-compose-postgresql.md`\n\n**Goal:** Create the top-level folder layout, ignore rules and a Docker Compose file that runs PostgreSQL 17 locally.\n\n**Spec / design:** `architecture.md §1.3, §2`; `README.md (Planned local setup)`\n\n**Depends on:** none\n\n**Acceptance criteria**\n- [ ] `backend/` and `frontend/` folders exist (empty placeholders are fine until 002/006).\n- [ ] `.gitignore` covers `.env`, `data/`, `backend/target/`, `frontend/node_modules/`, `frontend/dist/`, IDE files.\n- [ ] `docker-compose.yml` has one `postgres` service using `postgres:17-alpine`, reads `POSTGRES_DB/USER/PASSWORD/PORT` from `.env`, named volume, healthcheck (`pg_isready`).\n- [ ] `cp .env.example .env && docker compose up -d postgres` starts a healthy container; `docker compose ps` shows `healthy`.\n- [ ] No secrets committed.\n\n**Notes**\n- Do not add backend/frontend containers yet (optional later).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:infra",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[002] Backend scaffold (Spring Boot 4.1, Java 21, Maven)",
+    "body": "**Ticket file:** `tickets/002-backend-scaffold-spring-boot-4-1-java-21-maven.md`\n\n**Goal:** Generate the Spring Boot project and module package skeleton so the app starts against the local database.\n\n**Spec / design:** `architecture.md §1.1, §3`; `architecture-decisions/ADR-0002-technology-baseline-and-versions.md`\n\n**Depends on:** #001 Repo skeleton and Docker Compose PostgreSQL\n\n**Acceptance criteria**\n- [ ] Project generated from start.spring.io (or equivalent) with Boot **4.1.x**, Java 21, Maven Wrapper, group `com.claimsplatform`, artifact `claims-backend`.\n- [ ] Starters: `spring-boot-starter-webmvc`, `-data-jpa`, `-validation`, `-security`, `-security-oauth2-resource-server`, `-flyway` + `org.flywaydb:flyway-database-postgresql`, `org.postgresql:postgresql` (runtime), `-actuator` (health only). Test: `spring-boot-starter-webmvc-test`, `-security-test`, `-data-jpa-test`, Testcontainers PostgreSQL + JUnit Jupiter. No Lombok.\n- [ ] Empty module packages exist: `auth, users, claims, assignments, documents, decisions, management, audit, shared` each with `api/application/domain/infrastructure` as needed.\n- [ ] `application.yml` reads all settings from env placeholders (see `.env.example`); `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false`; optional `spring.config.import=optional:file:../.env[.properties]` for local convenience.\n- [ ] Typed `AppProperties` (`@ConfigurationProperties(prefix=\"app\")`) for jwt, cors, storage, markets.\n- [ ] `./mvnw spring-boot:run` starts (with an empty V1 placeholder or after 003) and `GET /actuator/health` returns UP.\n- [ ] `AbstractIntegrationTest` base class with a Testcontainers PostgreSQL 17 container using `@ServiceConnection`; one context-loads test passes with `./mvnw verify`.\n\n**Notes**\n- Boot 4 traps listed in architecture.md §1.1 (modular starters, Jackson 3, `@MockitoBean`).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:backend",
+      "area:infra",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[003] Flyway baseline schema",
+    "body": "**Ticket file:** `tickets/003-flyway-baseline-schema.md`\n\n**Goal:** Create the full schema in one migration with all constraints that protect the lifecycle.\n\n**Spec / design:** `architecture.md §5`; `architecture-decisions/ADR-0003-flyway-for-migrations.md`; `code-standards.md §2.8`\n\n**Depends on:** #002 Backend scaffold (Spring Boot 4.1, Java 21, Maven)\n\n**Acceptance criteria**\n- [ ] `V1__init_schema.sql` creates `users, claims, claim_assignments, claim_documents, claim_information_requests, claim_decisions, audit_log` and `claim_reference_seq` exactly as in architecture.md §5 (columns, FKs, CHECKs, indexes).\n- [ ] Partial unique indexes exist: one ACTIVE assignment per claim; one OPEN information request per claim.\n- [ ] CHECKs tie status to `current_officer_id` presence.\n- [ ] JPA entities for all tables map cleanly: app starts with `ddl-auto=validate`.\n- [ ] Integration test inserts a second ACTIVE assignment for the same claim directly via JDBC and gets a constraint violation.\n\n**Notes**\n- Constraint naming per code-standards §2.8.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:backend",
+      "area:db",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[004] Dev seeder for staff accounts",
+    "body": "**Ticket file:** `tickets/004-dev-seeder-for-staff-accounts.md`\n\n**Goal:** Create manager and two officer accounts at startup from env vars, without committing passwords.\n\n**Spec / design:** `feature-specs/auth-and-authorization.md`; `architecture-decisions/ADR-0009-seeded-staff-accounts.md`\n\n**Depends on:** #003 Flyway baseline schema\n\n**Acceptance criteria**\n- [ ] `StaffSeeder` (`ApplicationRunner`, `@Profile(\"dev\")`) reads `SEED_*` env vars, BCrypt-hashes passwords, inserts each account only if the email does not exist.\n- [ ] Empty password → account skipped with a WARN log; app still starts.\n- [ ] Optional `APP_SEED_DEMO_DATA=true` creates the demo claimant and a few demo claims in different statuses through the domain services (only after Phase 2 services exist; until then only the claimant).\n- [ ] Running the app twice leaves exactly one row per seeded email (test or manual check recorded in tracker).\n- [ ] No password or hash appears in git or logs.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:backend",
+      "area:auth",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[005] Global error handling and API conventions",
+    "body": "**Ticket file:** `tickets/005-global-error-handling-and-api-conventions.md`\n\n**Goal:** Make every error a RFC 9457 ProblemDetail with a stable `code`, and add the shared pagination DTO.\n\n**Spec / design:** `architecture-decisions/ADR-0010-dtos-and-problem-details.md`; `architecture.md §8.1`; `code-standards.md §2.5`\n\n**Depends on:** #002 Backend scaffold (Spring Boot 4.1, Java 21, Maven)\n\n**Acceptance criteria**\n- [ ] `GlobalExceptionHandler extends ResponseEntityExceptionHandler` in `shared.error` maps all domain exceptions and framework errors listed in ADR-0010 to ProblemDetail with `code` (and `errors[]` for validation).\n- [ ] Domain exception classes created in `shared.error`.\n- [ ] `PageResponse<T>` record + mapper from Spring `Page`.\n- [ ] Security 401/403 handlers (wired in 007) produce the same ProblemDetail JSON.\n- [ ] Unknown exception → 500 `INTERNAL_ERROR` with generic detail; stack trace only in logs.\n- [ ] WebMvc slice tests cover: validation error (400 with `errors[]`), not found (404), conflict (409), unknown (500).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:backend",
+      "area:api",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[006] Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, TanStack Query)",
+    "body": "**Ticket file:** `tickets/006-frontend-scaffold-vite-tailwind-4-shadcn-ui-router-tanstack-query.md`\n\n**Goal:** Create the React app skeleton with the confirmed libraries and folder structure.\n\n**Spec / design:** `architecture.md §1.2, §4`; `code-standards.md §3`\n\n**Depends on:** #001 Repo skeleton and Docker Compose PostgreSQL\n\n**Acceptance criteria**\n- [ ] `npm create vite@latest frontend` with React + TypeScript; Node 24 LTS.\n- [ ] Tailwind 4 via `@tailwindcss/vite`; `src/index.css` starts with `@import \"tailwindcss\";`.\n- [ ] `@/*` path alias in `tsconfig.json`, `tsconfig.app.json`, `vite.config.ts`; `npx shadcn@latest init` done; components added: button, card, input, label, textarea, select, table, badge, dialog, alert-dialog, form, sonner, skeleton, tabs, dropdown-menu.\n- [ ] Installed: `react-router` (v8), `@tanstack/react-query` (v5), `axios`, `react-hook-form`, `zod`, `@hookform/resolvers`.\n- [ ] Folder structure exactly as architecture.md §4 (`app/router.tsx`, `app/providers.tsx`, `features/*`, `layouts/*`, `components/`, `lib/api.ts`).\n- [ ] Vite dev proxy: `/api` → `http://localhost:8080`.\n- [ ] `lib/api.ts` Axios instance (`baseURL` from `VITE_API_BASE_URL` default `/api`) with a `parseProblem()` helper.\n- [ ] `npm run build` and `npm run lint` pass; `npm run dev` shows a placeholder home page with neutral styling (no brand).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:1",
+      "area:frontend",
+      "area:infra",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[007] Security configuration (JWT resource server, BCrypt, CORS)",
+    "body": "**Ticket file:** `tickets/007-security-configuration-jwt-resource-server-bcrypt-cors.md`\n\n**Goal:** Configure stateless JWT security with role mapping and URL rules.\n\n**Spec / design:** `feature-specs/auth-and-authorization.md`; `architecture-decisions/ADR-0004-jwt-auth-with-resource-server.md`; `architecture.md §6`\n\n**Depends on:** #002 Backend scaffold (Spring Boot 4.1, Java 21, Maven), #005 Global error handling and API conventions\n\n**Acceptance criteria**\n- [ ] `SecurityFilterChain`: stateless, CSRF disabled, CORS from `APP_CORS_ALLOWED_ORIGINS`, URL rules from auth spec §8, `oauth2ResourceServer(jwt)` with custom `JwtAuthenticationConverter` mapping `roles` claim → `ROLE_*`.\n- [ ] `JwtDecoder` = `NimbusJwtDecoder.withSecretKey(...)` (HS256); `JwtEncoder` = `NimbusJwtEncoder` with the same key; `TokenService.issue(user)` sets `iss, sub, email, name, roles, iat, exp`.\n- [ ] Startup fails if `APP_JWT_SECRET` < 32 bytes.\n- [ ] `@EnableMethodSecurity` on; `BCryptPasswordEncoder` bean; `CurrentUser` helper reads id and role from the JWT.\n- [ ] ProblemDetail `AuthenticationEntryPoint` (401 `UNAUTHENTICATED`) and `AccessDeniedHandler` (403 `FORBIDDEN`).\n- [ ] Tests: no token → 401 JSON; expired token → 401; bad signature → 401; wrong role on `/api/management/dashboard` → 403.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:auth",
+      "area:security",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[008] Auth endpoints: register, login, me",
+    "body": "**Ticket file:** `tickets/008-auth-endpoints-register-login-me.md`\n\n**Goal:** Implement claimant registration, login for all users, and current-user endpoint.\n\n**Spec / design:** `feature-specs/auth-and-authorization.md`\n\n**Depends on:** #004 Dev seeder for staff accounts, #007 Security configuration (JWT resource server, BCrypt, CORS), #009 Audit module\n\n**Acceptance criteria**\n- [ ] Endpoints, DTOs, validation and error codes exactly as auth spec §6.\n- [ ] Email trimmed + lower-cased; duplicate → 409 `EMAIL_ALREADY_REGISTERED` (also on DB unique violation).\n- [ ] Register always creates CLAIMANT; `role` in body ignored.\n- [ ] Login failures (unknown email, wrong password, inactive) → identical 401 `INVALID_CREDENTIALS`.\n- [ ] Audit `USER_REGISTERED` written in the same transaction.\n- [ ] Integration tests cover auth spec AC 1–8.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:auth",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[009] Audit module",
+    "body": "**Ticket file:** `tickets/009-audit-module.md`\n\n**Goal:** Provide an append-only audit writer used by all use cases.\n\n**Spec / design:** `feature-specs/audit-log.md`; `architecture-decisions/ADR-0012-audit-log-same-transaction.md`\n\n**Depends on:** #003 Flyway baseline schema\n\n**Acceptance criteria**\n- [ ] `AuditLog` entity, `AuditLogRepository` (no update/delete methods), `AuditService.record(entityType, entityId, action, actor, details)` with `@Transactional(propagation = MANDATORY)` so it can only run inside the caller's transaction.\n- [ ] `AuditAction` enum with all actions from audit-log spec §3.\n- [ ] `details` stored as `jsonb` (Hibernate JSON mapping) from a `Map<String,Object>`.\n- [ ] Unit/integration test: record inside a transaction → row present; caller rolls back → no row.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:audit",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[010] Claim domain and state machine",
+    "body": "**Ticket file:** `tickets/010-claim-domain-and-state-machine.md`\n\n**Goal:** Encode the lifecycle once, in the domain, and prove every invalid transition is rejected.\n\n**Spec / design:** `architecture-decisions/ADR-0011-claim-state-machine-in-domain.md`; `architecture.md §7`\n\n**Depends on:** #003 Flyway baseline schema\n\n**Acceptance criteria**\n- [ ] `ClaimStatus` (7 values), `ClaimTransition` (SUBMIT, PICK_UP, RELEASE, REQUEST_INFO, PROVIDE_INFO, APPROVE, REJECT, SETTLE, WITHDRAW, plus manager variants for OQ-01) with allowed `from` states exactly as architecture.md §7.\n- [ ] `Claim.apply(transition)` changes status or throws `InvalidStateTransitionException`.\n- [ ] `ClaimLifecycleService` in `claims.application` is the only public way other modules change claim status.\n- [ ] `AllowedActionsCalculator` returns actions for (claim, current user) — used for `allowedActions` in DTOs.\n- [ ] `ClaimStateMachineTest` (pure unit, parameterised) covers **every** status × transition pair (mandatory test 10, unit part).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:claims",
+      "area:domain",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[011] Submit claim and markets config",
+    "body": "**Ticket file:** `tickets/011-submit-claim-and-markets-config.md`\n\n**Goal:** Let a claimant submit a claim and expose the market list.\n\n**Spec / design:** `feature-specs/claim-submission.md`\n\n**Depends on:** #008 Auth endpoints: register, login, me, #010 Claim domain and state machine\n\n**Acceptance criteria**\n- [ ] `POST /api/claims` per spec: validation, reference `CLM-<year>-<6 digits>` from `claim_reference_seq`, currency from `APP_MARKETS`, status PENDING_ASSIGNMENT, audit `CLAIM_SUBMITTED`; 201 + `Location`.\n- [ ] `GET /api/config/markets` returns configured markets.\n- [ ] `ClaimDetailResponse` mapper incl. `allowedActions` and claimant-facing name masking (OQ-10).\n- [ ] Tests: submission spec AC 1–4.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:claims",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[012] List and view claims (role-scoped)",
+    "body": "**Ticket file:** `tickets/012-list-and-view-claims-role-scoped.md`\n\n**Goal:** Return claims according to role and ownership, with filters and pagination.\n\n**Spec / design:** `feature-specs/claim-submission.md`\n\n**Depends on:** #011 Submit claim and markets config\n\n**Acceptance criteria**\n- [ ] `GET /api/claims` with role scoping, filters (`status`, `type`, `market`, `q`, `officerId`, `scope`), whitelisted `sort`, `size` cap 100, `PageResponse`.\n- [ ] `GET /api/claims/{id}`: claimant non-owner → 404; officer not assigned and not in queue → 403 `CLAIM_NOT_ASSIGNED_TO_YOU`; manager → all.\n- [ ] Tests: submission spec AC 5–10, including **mandatory test 1** `ClaimAccessIT.claimantCannotReadAnotherClaimantsClaim`.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:claims",
+      "area:security",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[013] Withdraw claim",
+    "body": "**Ticket file:** `tickets/013-withdraw-claim.md`\n\n**Goal:** Let a claimant withdraw their own pending claim with a reason.\n\n**Spec / design:** `feature-specs/claim-withdrawal.md`\n\n**Depends on:** #012 List and view claims (role-scoped)\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/withdraw` as conditional update on `claimant_id` + `PENDING_ASSIGNMENT`; sets reason + `withdrawn_at`; audit `CLAIM_WITHDRAWN`.\n- [ ] Errors per spec (400/403/404/409).\n- [ ] Tests: withdrawal spec AC 1–7, including **mandatory tests 8 and 9**.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:claims",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[014] Shared queue endpoint",
+    "body": "**Ticket file:** `tickets/014-shared-queue-endpoint.md`\n\n**Goal:** Show all officers the same queue of unassigned claims, oldest first.\n\n**Spec / design:** `feature-specs/claim-assignment.md`\n\n**Depends on:** #012 List and view claims (role-scoped)\n\n**Acceptance criteria**\n- [ ] `GET /api/assignments/queue` (OFFICER, MANAGER) returns only PENDING_ASSIGNMENT claims sorted `createdAt asc`, with `type`/`market` filters and pagination.\n- [ ] Tests: **mandatory test 3** `AssignmentQueueIT.officerSeesSharedPendingQueue` (two officers see identical results; non-pending claims excluded); claimant → 403.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:assignments",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[015] Atomic pickup",
+    "body": "**Ticket file:** `tickets/015-atomic-pickup.md`\n\n**Goal:** Let exactly one officer pick up a claim, even under concurrent requests.\n\n**Spec / design:** `feature-specs/claim-assignment.md`; `architecture-decisions/ADR-0005-atomic-claim-assignment.md`; `architecture.md §9`\n\n**Depends on:** #009 Audit module, #010 Claim domain and state machine, #014 Shared queue endpoint\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/assign` uses the conditional `@Modifying` UPDATE from ADR-0005 (with version increment), then inserts the ACTIVE assignment and audit row in the same transaction.\n- [ ] 0 rows updated → 404 if claim missing, 409 `CLAIM_ALREADY_ASSIGNED` if already taken, else 409 `INVALID_STATE_TRANSITION`.\n- [ ] `DataIntegrityViolationException` on the partial unique index → 409 `CLAIM_ALREADY_ASSIGNED`.\n- [ ] Tests: assignment spec AC 2–4; **mandatory test 4** `ConcurrentPickupIT.onlyOneOfTwoConcurrentPickupsSucceeds` using two threads released together (`CountDownLatch`) against Testcontainers PostgreSQL: one 200, one 409, one ACTIVE row, one `CLAIM_ASSIGNED` audit row.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:assignments",
+      "area:concurrency",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[016] Release claim",
+    "body": "**Ticket file:** `tickets/016-release-claim.md`\n\n**Goal:** Let an officer hand their own claim back to the queue with a reason.\n\n**Spec / design:** `feature-specs/claim-assignment.md`\n\n**Depends on:** #015 Atomic pickup\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/release` (OFFICER, own claim, UNDER_REVIEW only): status → PENDING_ASSIGNMENT, `current_officer_id` null, assignment → RELEASED with `released_at` + `release_reason`, audit `CLAIM_RELEASED`.\n- [ ] Other officer → 403; blank reason → 400; wrong status → 409.\n- [ ] Tests: **mandatory tests 6 and 7** in `ReleaseClaimIT`; re-pickup creates a new ACTIVE row and keeps the RELEASED row (AC 8).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:assignments",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[017] Manager reassign, officers list and assignment history",
+    "body": "**Ticket file:** `tickets/017-manager-reassign-officers-list-and-assignment-history.md`\n\n**Goal:** Let managers move claims between officers and see assignment history.\n\n**Spec / design:** `feature-specs/claim-assignment.md`\n\n**Depends on:** #015 Atomic pickup\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/reassign` (MANAGER) with conditional update on expected current officer; old assignment → REASSIGNED, new ACTIVE with `assigned_by` = manager; audit `CLAIM_REASSIGNED`.\n- [ ] Target validation → 400 `INVALID_REASSIGNMENT_TARGET`.\n- [ ] `GET /api/users/officers` (MANAGER) with `activeClaims` counts.\n- [ ] `GET /api/claims/{id}/assignments` history, newest first.\n- [ ] Tests: assignment spec AC 9–12.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:assignments",
+      "area:users",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[018] Documents: upload, list, download",
+    "body": "**Ticket file:** `tickets/018-documents-upload-list-download.md`\n\n**Goal:** Store claim documents on local disk with authorized access.\n\n**Spec / design:** `feature-specs/document-management.md`; `architecture-decisions/ADR-0008-local-disk-document-storage.md`\n\n**Depends on:** #012 List and view claims (role-scoped), #009 Audit module\n\n**Acceptance criteria**\n- [ ] `DocumentStorage` interface + `LocalDiskDocumentStorage` (root `APP_STORAGE_DIR`, created at startup, path `<claimId>/<uuid>.<ext>`).\n- [ ] Upload: multipart limits (10 MB), type whitelist, status lock, 20-per-claim limit, sanitised original name, audit `DOCUMENT_UPLOADED`; write-file-then-row with cleanup on failure.\n- [ ] List and streamed download with role-scoped access; document must belong to the claim in the path.\n- [ ] Tests: document spec AC 1–9 using a temp storage dir.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:documents",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[019] Request and respond to information",
+    "body": "**Ticket file:** `tickets/019-request-and-respond-to-information.md`\n\n**Goal:** Implement the information loop between officer and claimant.\n\n**Spec / design:** `feature-specs/claim-assessment.md`\n\n**Depends on:** #015 Atomic pickup, #018 Documents: upload, list, download\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/request-information` (assigned officer, UNDER_REVIEW) → INFORMATION_REQUESTED + OPEN request + audit.\n- [ ] `POST /api/claims/{id}/respond-information` (claimant owner) → UNDER_REVIEW, request RESPONDED, optional `documentIds` linked (must belong to the claim and the claimant), audit `INFORMATION_PROVIDED`.\n- [ ] `GET /api/claims/{id}/information-requests` role-scoped, with name masking for claimants.\n- [ ] `ClaimDetailResponse.openInformationRequest` populated.\n- [ ] Tests: assessment spec AC 1–4.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:claims",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[020] Approve and reject",
+    "body": "**Ticket file:** `tickets/020-approve-and-reject.md`\n\n**Goal:** Let the assigned officer — or any manager — approve or reject, recording the real decision maker.\n\n**Spec / design:** `feature-specs/claim-assessment.md`\n\n**Depends on:** #019 Request and respond to information\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/approve` (settlementAmount > 0 required) and `/reject` (reason required) for assigned officer (UNDER_REVIEW) or manager (UNDER_REVIEW or INFORMATION_REQUESTED, closing the open request — OQ-01).\n- [ ] `claim_decisions` row with `decided_by` + `decided_by_role`; `claims.settlement_amount` set on approval; reject → assignment COMPLETED; audit rows.\n- [ ] Optimistic lock conflict → 409 `CONCURRENT_MODIFICATION`.\n- [ ] Tests: assessment spec AC 5–9 and 12, including **mandatory test 2** `ClaimAssessmentIT.officerCannotProcessAnotherOfficersClaim`, **mandatory test 5** `ManagerDecisionIT.managerCanApproveAndRejectAnyClaim`, and `InvalidTransitionIT` (mandatory test 10, API part).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:decisions",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[021] Settle",
+    "body": "**Ticket file:** `tickets/021-settle.md`\n\n**Goal:** Let the assigned officer mark an approved claim as settled.\n\n**Spec / design:** `feature-specs/claim-assessment.md`\n\n**Depends on:** #020 Approve and reject\n\n**Acceptance criteria**\n- [ ] `POST /api/claims/{id}/settle` (assigned officer, APPROVED only): status SETTLED, `settled_at/by` set, amount unchanged, assignment COMPLETED, audit `CLAIM_SETTLED`.\n- [ ] Manager → 403.\n- [ ] Tests: assessment spec AC 10–11; **mandatory test 12** `SettlementIT.settlementAmountRecordedCorrectly` (amount on decision row and claim equal the approved amount; status SETTLED; settled_by = officer).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:decisions",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[022] Management dashboard and workload",
+    "body": "**Ticket file:** `tickets/022-management-dashboard-and-workload.md`\n\n**Goal:** Expose real-time status counts and per-officer workload.\n\n**Spec / design:** `feature-specs/management-dashboard.md`\n\n**Depends on:** #020 Approve and reject\n\n**Acceptance criteria**\n- [ ] `GET /api/management/dashboard` (MANAGER) and `GET /api/management/workload` (MANAGER, OFFICER read-only) with DTOs exactly as spec §6; all statuses present even when zero.\n- [ ] Read-only aggregate queries in `management.infrastructure`.\n- [ ] Fixture-based tests assert exact numbers and role access (spec AC 1–5).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:management",
+      "area:reporting",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[023] Performance and liability exposure",
+    "body": "**Ticket file:** `tickets/023-performance-and-liability-exposure.md`\n\n**Goal:** Expose team performance and liability exposure using the formulas in the reporting spec.\n\n**Spec / design:** `feature-specs/reporting-and-liability-exposure.md`\n\n**Depends on:** #021 Settle, #022 Management dashboard and workload\n\n**Acceptance criteria**\n- [ ] `GET /api/management/liability-exposure` (MANAGER) with `groupBy` = none | market | claimType; per currency; formulas exactly as spec §3.\n- [ ] `GET /api/management/performance` (MANAGER, OFFICER read-only) with `from`/`to`; counts by actual decision maker; processing times null when no data.\n- [ ] `dashboard.liabilitySummary` reuses the same query.\n- [ ] Fixture-based tests assert exact numbers (spec AC 1–7); money as `BigDecimal`.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:management",
+      "area:reporting",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[024] Claim timeline",
+    "body": "**Ticket file:** `tickets/024-claim-timeline.md`\n\n**Goal:** Show a claim's history from the audit log, filtered for claimants.\n\n**Spec / design:** `feature-specs/audit-log.md`\n\n**Depends on:** #021 Settle, #018 Documents: upload, list, download, #013 Withdraw claim, #017 Manager reassign, officers list and assignment history\n\n**Acceptance criteria**\n- [ ] `GET /api/claims/{id}/timeline` role-scoped; staff see all events; claimants see only claimant-visible events with masking (spec §3, OQ-10); backend-built `summary` text.\n- [ ] Tests: audit spec AC 3–5.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:2",
+      "area:backend",
+      "area:audit",
+      "area:claims",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[025] Frontend auth: context, login, register, guards",
+    "body": "**Ticket file:** `tickets/025-frontend-auth-context-login-register-guards.md`\n\n**Goal:** Let users register/log in and route them by role.\n\n**Spec / design:** `feature-specs/auth-and-authorization.md`; `architecture.md §4.2`\n\n**Depends on:** #006 Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, TanStack Query), #008 Auth endpoints: register, login, me\n\n**Acceptance criteria**\n- [ ] `AuthContext` with `user`, `token`, `login`, `logout`; token in memory mirrored to `sessionStorage`; `/api/auth/me` on load to restore.\n- [ ] Axios interceptor adds `Authorization`; on 401 clears auth and redirects to `/login`.\n- [ ] Login and Register pages (react-hook-form + zod, limits identical to backend); server errors shown from ProblemDetail.\n- [ ] `RequireRole` guard; `/` redirects to role home.\n- [ ] Manual check recorded in tracker: register → claimant home; seeded officer → officer home; manager → manager home; expired token → login.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:auth",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[026] Role layouts and navigation",
+    "body": "**Ticket file:** `tickets/026-role-layouts-and-navigation.md`\n\n**Goal:** Create the three role layouts with navigation for every planned route.\n\n**Spec / design:** `architecture.md §4, §4.1`\n\n**Depends on:** #025 Frontend auth: context, login, register, guards\n\n**Acceptance criteria**\n- [ ] `ClaimantLayout`, `OfficerLayout`, `ManagerLayout` with sidebar/topbar nav for the routes in architecture.md §4.1, user menu with logout.\n- [ ] Shared components: `StatusBadge` (one colour per status), `ConfirmDialog` with optional required reason field, `EmptyState`, `ErrorState` (retry), `PageHeader`, `Money`.\n- [ ] Neutral, responsive design; no brand assets.\n- [ ] `npm run build` passes.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[027] Claimant: overview, my claims, submit claim",
+    "body": "**Ticket file:** `tickets/027-claimant-overview-my-claims-submit-claim.md`\n\n**Goal:** Give claimants a home page, a claims list and a submit form.\n\n**Spec / design:** `feature-specs/claim-submission.md`\n\n**Depends on:** #026 Role layouts and navigation, #011 Submit claim and markets config, #012 List and view claims (role-scoped)\n\n**Acceptance criteria**\n- [ ] Overview: counts by status for own claims + recent claims.\n- [ ] My claims: table with status badge, reference, type, date, estimated loss; pagination; empty state.\n- [ ] Submit form: type, market (from `/api/config/markets`), incident date (not future), description, estimated loss; optional file uploads after creation; toast + redirect to detail.\n- [ ] Loading/empty/error states present.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:claims",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[028] Claimant: claim detail (timeline, documents, info response, withdraw)",
+    "body": "**Ticket file:** `tickets/028-claimant-claim-detail-timeline-documents-info-response-withdraw.md`\n\n**Goal:** Let claimants follow and act on a claim.\n\n**Spec / design:** `feature-specs/claim-assessment.md`; `feature-specs/claim-withdrawal.md`; `feature-specs/document-management.md`; `feature-specs/audit-log.md`\n\n**Depends on:** #027 Claimant: overview, my claims, submit claim, #013 Withdraw claim, #018 Documents: upload, list, download, #019 Request and respond to information, #024 Claim timeline\n\n**Acceptance criteria**\n- [ ] Detail page: summary, status, decision (amount/reason when decided), timeline, documents (upload + download via blob).\n- [ ] Open information request panel: message from officer, reply form with optional file uploads linked via `documentIds`.\n- [ ] Withdraw button only when `allowedActions` includes `WITHDRAW`; confirm dialog with required reason.\n- [ ] Mutations invalidate claim, timeline and documents queries; toasts on success/error.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:claims",
+      "area:documents",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[029] Officer: queue and my claims",
+    "body": "**Ticket file:** `tickets/029-officer-queue-and-my-claims.md`\n\n**Goal:** Let officers see the shared queue, pick up claims and see their own claims.\n\n**Spec / design:** `feature-specs/claim-assignment.md`\n\n**Depends on:** #026 Role layouts and navigation, #014 Shared queue endpoint, #015 Atomic pickup, #012 List and view claims (role-scoped)\n\n**Acceptance criteria**\n- [ ] Overview: own counts by status (from `GET /api/claims?scope=assigned`).\n- [ ] Queue page: oldest first, filters by type/market, Pick up button; on 409 `CLAIM_ALREADY_ASSIGNED` show a clear toast and refresh the queue.\n- [ ] My claims page with status filter tabs.\n- [ ] Optional (cut first if short of time): Team page with read-only workload/performance (OQ-04).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:assignments",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[030] Officer: assessment page",
+    "body": "**Ticket file:** `tickets/030-officer-assessment-page.md`\n\n**Goal:** Give officers everything needed to assess a claim on one page.\n\n**Spec / design:** `feature-specs/claim-assessment.md`; `feature-specs/claim-assignment.md`; `feature-specs/document-management.md`\n\n**Depends on:** #029 Officer: queue and my claims, #016 Release claim, #019 Request and respond to information, #020 Approve and reject, #021 Settle, #024 Claim timeline\n\n**Acceptance criteria**\n- [ ] Claim details, documents (download), information requests and responses, timeline, assignment history.\n- [ ] Actions shown from `allowedActions`: Request information (message), Approve (settlement amount), Reject (reason), Settle, Release (reason) — each with confirm dialog and validation.\n- [ ] After each action: invalidate queries, toast, page reflects new status.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:claims",
+      "area:decisions",
+      "size:M"
+    ]
+  },
+  {
+    "title": "[031] Manager: claims search and claim actions",
+    "body": "**Ticket file:** `tickets/031-manager-claims-search-and-claim-actions.md`\n\n**Goal:** Let managers find any claim and act on it.\n\n**Spec / design:** `feature-specs/management-dashboard.md`; `feature-specs/claim-assignment.md`; `feature-specs/claim-assessment.md`\n\n**Depends on:** #026 Role layouts and navigation, #017 Manager reassign, officers list and assignment history, #020 Approve and reject, #022 Management dashboard and workload\n\n**Acceptance criteria**\n- [ ] Summary page: status counts, open claims, oldest pending, outstanding exposure per currency (from dashboard).\n- [ ] All claims page: search by reference/claimant, filters (status, type, market, officer), pagination.\n- [ ] Claim detail: same read view as officer + Approve/Reject (any eligible claim) + Reassign dialog (officer dropdown from `/api/users/officers`, reason).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:management",
+      "area:decisions",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[032] Manager and team reports pages",
+    "body": "**Ticket file:** `tickets/032-manager-and-team-reports-pages.md`\n\n**Goal:** Show workload, performance and liability exposure.\n\n**Spec / design:** `feature-specs/management-dashboard.md`; `feature-specs/reporting-and-liability-exposure.md`\n\n**Depends on:** #031 Manager: claims search and claim actions, #023 Performance and liability exposure\n\n**Acceptance criteria**\n- [ ] Workload page: table per officer + pending queue count.\n- [ ] Performance page: table per person + team totals; date range filter; nulls shown as \"—\".\n- [ ] Liability page: totals per currency, clear labels distinguishing estimated loss vs approved settlement; group by market/type.\n- [ ] Tables first; charts only if time remains (optional).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:3",
+      "area:frontend",
+      "area:management",
+      "area:reporting",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[033] Contract alignment and optional OpenAPI",
+    "body": "**Ticket file:** `tickets/033-contract-alignment-and-optional-openapi.md`\n\n**Goal:** Make sure frontend types match backend DTOs exactly; optionally publish OpenAPI.\n\n**Spec / design:** `architecture.md §8`; `code-standards.md §4`\n\n**Depends on:** #032 Manager and team reports pages\n\n**Acceptance criteria**\n- [ ] Every `types.ts` matches the DTOs in the feature specs and the actual JSON (spot-check each endpoint with a real call).\n- [ ] Error codes handled consistently in the UI (409 conflicts refresh data; 403/404 show a friendly page).\n- [ ] Optional: add `springdoc-openapi-starter-webmvc-ui` (3.1.x–3.2.x for Boot 4.1), Swagger UI at `/swagger-ui.html` in dev only; record in tracker.\n- [ ] No contract drift left; specs updated if any shape changed.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:4",
+      "area:backend",
+      "area:frontend",
+      "area:api",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[034] Freshness and cache invalidation",
+    "body": "**Ticket file:** `tickets/034-freshness-and-cache-invalidation.md`\n\n**Goal:** Make status changes by other users appear without manual reload.\n\n**Spec / design:** `architecture.md §4.2, §10`; `architecture-decisions/ADR-0007-rest-only-no-kafka.md`\n\n**Depends on:** #033 Contract alignment and optional OpenAPI\n\n**Acceptance criteria**\n- [ ] `refetchInterval: 30_000` on claim detail, queue, my claims and manager summary; `refetchOnWindowFocus` left on.\n- [ ] All mutations invalidate the right query keys (claim, lists, queue, management).\n- [ ] Manual check recorded: officer picks up a claim in one browser; claimant sees UNDER_REVIEW within 30 s in another.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:4",
+      "area:frontend",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[035] Mandatory test suite check",
+    "body": "**Ticket file:** `tickets/035-mandatory-test-suite-check.md`\n\n**Goal:** Confirm all 12 mandatory tests exist, are meaningful and pass.\n\n**Spec / design:** `code-standards.md §8.2`\n\n**Depends on:** #024 Claim timeline\n\n**Acceptance criteria**\n- [ ] Each row of code-standards §8.2 maps to an existing, passing test (fill gaps now).\n- [ ] `AuditTrailIT` asserts one audit row per action type from audit-log spec §3 and none on failed actions (mandatory test 11).\n- [ ] `./mvnw verify` green from a clean checkout with Docker running.\n- [ ] Testing status table in progress-tracker.md updated to ✅ for all 12.\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:5",
+      "area:backend",
+      "area:testing",
+      "size:S"
+    ]
+  },
+  {
+    "title": "[036] Demo script, local run check and final docs",
+    "body": "**Ticket file:** `tickets/036-demo-script-local-run-check-and-final-docs.md`\n\n**Goal:** Prove the app starts locally from the README and prepare the walkthrough.\n\n**Spec / design:** `README.md`; `progress-tracker.md`; `AI-WORKING-JOURNAL.md`\n\n**Depends on:** #034 Freshness and cache invalidation, #035 Mandatory test suite check\n\n**Acceptance criteria**\n- [ ] Fresh clone → follow README exactly → app runs; fix README if any step differs.\n- [ ] `docs/demo-script.md` (or a README section): step-by-step demo covering all three roles, the concurrent-pickup story, release, info loop, manager override, settlement, reports.\n- [ ] progress-tracker.md final state: done/cut tickets, known bugs, open questions still open.\n- [ ] AI-WORKING-JOURNAL.md has entries for the implementation phase (facts only).\n- [ ] Architecture/specs reflect what was actually built (no drift).\n\nDefinition of Done: see `code-standards.md` §9.",
+    "labels": [
+      "phase:5",
+      "area:docs",
+      "area:testing",
+      "size:S"
+    ]
+  }
+]
