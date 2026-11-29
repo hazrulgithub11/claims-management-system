@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:22 UTC+8 — Phase 1 completed (Tickets 001–006 all green).
+**Last updated:** 2026-11-29 17:28 UTC+8 — Ticket 007 completed (JWT resource server, RBAC, CORS).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [007](tickets/007-security-configuration-jwt-resource-server-bcrypt-cors.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [009](tickets/009-audit-module.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -24,7 +24,7 @@
 | Phase | Goal | Tickets | Status |
 |---|---|---|---|
 | 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ✅ Done |
-| 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ⏳ Not started |
+| 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | 🔄 In progress |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
 | 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
@@ -43,7 +43,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 004 | Dev seeder for staff accounts | ✅ | `UserRepository`, `PasswordEncoderConfig` (BCrypt 10), `StaffSeeder` (`@Profile("dev")`); `StaffSeederTest` (2) + `StaffSeederIT` (1) green; idempotent & skips empty passwords |
 | 005 | Global error handling and API conventions | ✅ | `PageResponse<T>`, `ProblemDetailFactory`, domain exceptions (`ApiException` hierarchy), `GlobalExceptionHandler`; `GlobalExceptionHandlerTest` (9) + `ProblemDetailFactoryTest` (2) + `PageResponseTest` (2) green |
 | 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
-| 007 | Security configuration (JWT resource server, BCrypt, CORS) | ⏳ | |
+| 007 | Security configuration (JWT resource server, BCrypt, CORS) | ✅ | `SecurityConfig` (HS256 resource server, fail-fast ≥32B secret, `roles`→`ROLE_*`, URL rules, CORS, RFC 9457 401/403 handlers), `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`; `JwtSecurityTest` (4) + `SecurityConfigIT` (6) green |
 | 008 | Auth endpoints (register, login, me) | ⏳ | |
 | 009 | Audit module | ⏳ | |
 | 010 | Claim domain and state machine | ⏳ | |
