@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:50 UTC+8 — Ticket 027 completed (claims API/queries/schemas, ClaimantOverviewPage, ClaimantClaimsPage, SubmitClaimPage with markets config & post-create document uploads; `npm run build` + `npm run lint` green).
+**Last updated:** 2026-11-29 18:54 UTC+8 — Phase 3A Frontend Core completed (Tickets 025–028 all green: auth/guards, shared UI & role layouts, claimant overview/list/submit/detail/documents/timeline/withdraw; `npm run build` + `npm run lint` green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 3 — Frontend core) |
 
-**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [028](tickets/028-claimant-claim-detail-timeline-documents-info-response-withdraw.md).
+**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [029](tickets/029-officer-queue-and-my-claims.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -64,7 +64,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 025 | Frontend auth (context, login, register, guards) | ✅ | `features/auth/` (`AuthProvider`, `authContext`, `authStorage`, `api`, `schemas`, `RequireAuth`/`RequireRole`/`RedirectHome`, `LoginPage`, `RegisterPage`), Axios Bearer + 401 cache-clear/toast, auto-login after register; `npm run build` + `npm run lint` green (manual E2E flow check deferred to Ticket 036 demo run) |
 | 026 | Role layouts and navigation | ✅ | Shared components (`StatusBadge` + `claimStatus`, `PageHeader`, `EmptyState`, `ErrorState`, `Money`, `ConfirmDialog` with required/optional reason validation, `PaginationControls`), `AppShell` + `ClaimantLayout`/`OfficerLayout`/`ManagerLayout` with responsive sidebar/mobile drawer & user menu, nested role route trees in `router.tsx`; `npm run build` + `npm run lint` green |
 | 027 | Claimant overview, list, submit | ✅ | `features/claims/` (`types`, `api` with `URLSearchParams` repeatable status serialization, `queries` with `claimKeys`, `schemas` matching backend limits), `features/documents/` (`types`, `validation`, `api`), `ClaimantOverviewPage` (KPI cards, Action Needed banner, recent claims), `ClaimantClaimsPage` (status/type/market/sort filters, pagination), `SubmitClaimPage` (markets config + auto-currency badge, UTC date validation, optional post-creation document uploads); `npm run build` + `npm run lint` green |
-| 028 | Claimant claim detail (timeline, documents, info response, withdraw) | ⏳ | |
+| 028 | Claimant claim detail (timeline, documents, info response, withdraw) | ✅ | `features/documents/` (`queries`, `DocumentList` with Axios blob download + JSON error-blob decoding, `DocumentUploadCard` gated by `UPLOAD_DOCUMENT`), `features/claims/components/` (`ClaimHeaderCard` respecting OQ-10, `ClaimTimeline`, `InformationRequestsSection` with open-request reply + upload/link `documentIds`), `ClaimantClaimDetailPage` (404 handling, `WITHDRAW`-gated `ConfirmDialog`, full query invalidation); `npm run build` + `npm run lint` green |
 | 029 | Officer queue and my claims | ⏳ | |
 | 030 | Officer assessment page | ⏳ | |
 | 031 | Manager claims search and claim actions | ⏳ | |
@@ -81,6 +81,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Phase 2B Backend Core (Tickets 011–017): markets config (`GET /api/config/markets`), claim submission (`POST /api/claims`), role-scoped claim listing/detail (`GET /api/claims`, `GET /api/claims/{id}` with OQ-10 masking), atomic claim withdrawal (`POST /api/claims/{id}/withdraw`), shared queue (`GET /api/assignments/queue`), atomic pickup (`POST /api/claims/{id}/assign`), release (`POST /api/claims/{id}/release`), manager reassignment (`POST /api/claims/{id}/reassign`), active officers workload directory (`GET /api/users/officers`), and assignment history (`GET /api/claims/{id}/assignments`); Mandatory Tests #1, #3, #4, #6, #7, #8, #9 green (`./mvnw verify`: 264 unit/slice + 48 integration tests passing).
 - 2026-11-29 — Phase 2C Backend Core (Tickets 018–021): local disk document storage (`DocumentStorage`/`LocalDiskDocumentStorage` + `DocumentFileValidator` magic-byte/type/size/sanitisation) & document endpoints (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content`), information request/response loop (`POST /request-information`, `POST /respond-information` with document linking, `GET /information-requests` with OQ-10 masking, `ClaimDetailResponse.openInformationRequest`), claim decisions (`POST /approve`, `POST /reject` with OQ-01 manager override closing open info requests, `ClaimDetailResponse.decision` with claimant `decidedBy` omission), and claim settlement (`POST /settle`, officer-only, preserving approved `settlementAmount`); Mandatory Tests #2, #5, #10, #12 green (`./mvnw verify`: 274 unit/slice + 61 integration tests passing).
 - 2026-11-29 — Phase 2D Backend Core (Tickets 022–024 — Phase 2 Complete): read-only management reporting (`ManagementQueryRepository`, `ManagementService`, `ManagementController`) for `GET /api/management/dashboard`, `GET /api/management/workload`, `GET /api/management/performance` (inclusive UTC date-range filter, first-assignment handling hours, null-safe averages), and `GET /api/management/liability-exposure` (per-currency OQ-06/OQ-14 totals & `groupBy=none|market|claimType` breakdowns excluding REJECTED/WITHDRAWN), plus role-masked claim timeline (`GET /api/claims/{id}/timeline` with OQ-10 masking) and Mandatory Test #11 (`AuditTrailIT` verifying all 12 audit actions); all 12 Mandatory Tests green (`./mvnw verify`: 280 unit/slice + 69 integration tests passing).
+- 2026-11-29 — Phase 3A Frontend Core (Tickets 025–028): auth context/storage/guards/pages (`LoginPage`, `RegisterPage` with auto-login, `RequireAuth`/`RequireRole`/`RedirectHome`, Axios Bearer + 401 cache clear), shared UI components (`StatusBadge`, `PageHeader`, `EmptyState`, `ErrorState`, `Money`, `ConfirmDialog`, `PaginationControls`) and responsive role layouts (`AppShell`, `ClaimantLayout`, `OfficerLayout`, `ManagerLayout`), plus complete Claimant portal (`ClaimantOverviewPage`, `ClaimantClaimsPage`, `SubmitClaimPage`, `ClaimantClaimDetailPage`, `ClaimHeaderCard`, `ClaimTimeline`, `InformationRequestsSection`, `DocumentList`, `DocumentUploadCard`); `npm run build` (`tsc -b && vite build`) and `npm run lint` (`oxlint`) green with 0 errors and 0 warnings in authored files.
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.

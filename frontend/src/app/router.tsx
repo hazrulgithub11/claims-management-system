@@ -4,6 +4,7 @@ import { RedirectHome } from '@/features/auth/components/RedirectHome'
 import { RequireRole } from '@/features/auth/components/RequireRole'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { ClaimantClaimDetailPage } from '@/features/claims/pages/ClaimantClaimDetailPage'
 import { ClaimantClaimsPage } from '@/features/claims/pages/ClaimantClaimsPage'
 import { ClaimantOverviewPage } from '@/features/claims/pages/ClaimantOverviewPage'
 import { SubmitClaimPage } from '@/features/claims/pages/SubmitClaimPage'
@@ -46,12 +47,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'claims/:id',
-        element: (
-          <ComingSoonPage
-            title="Claim Details"
-            description="Track timeline updates, documents, and information requests."
-          />
-        ),
+        element: <ClaimantClaimDetailPage />,
       },
       {
         path: '*',
