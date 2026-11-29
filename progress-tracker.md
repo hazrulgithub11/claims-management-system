@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 19:21 UTC+8 — Ticket 035 completed: all 12/12 Mandatory Tests audited 1:1 against `code-standards.md §8.2` and verified green via `./mvnw clean verify` (280 unit/slice + 72 Testcontainers PostgreSQL 17 IT = 352 passing).
+**Last updated:** 2026-11-29 19:29 UTC+8 — **All 36 tickets across Phases 1–5 complete.** Verified cleanly with `./mvnw verify` (352/352 passing, incl. all 12 mandatory tests), `npm run build && npm run lint` (0 errors, 0 authored warnings), and a full live local stack run (PostgreSQL 17 + Spring Boot 4.1.3 + Vite 8) with end-to-end API smoke check and live browser UI walkthrough across Claimant, Officer, and Manager portals.
 
 ## Overall status
 
@@ -13,11 +13,11 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | 🔄 In progress (Phase 5 — Ticket 036 remaining) |
+| Application code (Phases 1–5, Tickets 001–036) | ✅ Done (2026-11-29) |
 
-**Current milestone:** Phase 5 — Verification. **Next ticket:** [036](tickets/036-demo-script-local-run-check-and-final-docs.md).
+**Current milestone:** Complete — ready for walkthrough and owner review.
 
-**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~2.3 h of 5 h cap).
+**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 · Completed 2026-11-29 19:29 UTC+8 (~2.5 h of 5 h cap; zero scope cut).
 
 ## Phases
 
@@ -27,7 +27,7 @@
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ✅ Done |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ✅ Done |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ✅ Done |
-| 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | 🔄 In progress |
+| 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ✅ Done |
 
 Suggested time budget (PROPOSED): Phase 1 ≈ 35 min · Phase 2 ≈ 110 min · Phase 3 ≈ 75 min · Phase 4 ≈ 20 min · Phase 5 ≈ 30 min → ≈ 4.5 h, leaving buffer under the 5 h cap. If behind schedule, cut in this order: ticket 033 OpenAPI → 032 charts (show tables only) → officer "Team" page → 028 document linking in info responses. Never cut the 12 mandatory tests.
 
@@ -72,7 +72,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 033 | Contract alignment + optional OpenAPI | ✅ | Audited all 9 modules (controllers/DTOs ↔ `types.ts`/`api.ts`/specs); aligned `feature-specs/README.md` & `reporting-and-liability-exposure.md`; added `isConflictError`/`isForbiddenOrNotFoundError` helpers & 409 conflict refresh `onError` across all mutation hooks + 403/404 `ErrorState` across all 3 detail pages + 4xx no-retry + UTC date-only `formatDate` fix; added dev-only `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1`, `OpenApiConfig` (`@Profile("dev")`), dev-gated `SecurityConfig`, `OpenApiDevIT` (2) + `SecurityConfigIT` non-dev test (1); `./mvnw verify` (352) + `npm run build && npm run lint` green |
 | 034 | Freshness and cache invalidation | ✅ | Defined shared `POLL_INTERVAL_MS = 30_000` & `QUERY_ROOTS` in `lib/queryClient.ts` (`refetchOnWindowFocus: true`, `refetchIntervalInBackground: false`); enabled 30s polling across all 11 live query hooks (`useClaims`, `useClaim`, `useClaimTimeline`, `useInformationRequests`, `useClaimDocuments`, `useQueue`, `useClaimAssignments`, `useDashboard`, `useWorkload`, `usePerformance`, `useLiabilityExposure`); unified complete cross-module cache invalidation on success & 409/403/404 across all mutations (incl. `useSubmitClaim` invalidating queue/management); `npm run build && npm run lint` green (live 2-session 30s polling check scheduled in Ticket 036) |
 | 035 | Mandatory test suite check | ✅ | Audited all 12 rows of `code-standards.md §8.2` 1:1 against test classes/methods (incl. `AuditTrailIT` covering all 12 audit actions + failed-action atomicity); `./mvnw clean verify` 352/352 green |
-| 036 | Demo script, run check, final docs | ⏳ | |
+| 036 | Demo script, run check, final docs | ✅ | Added idempotent `DemoDataSeeder` (`@Profile("dev")`, `@Order(2)`, 6 sample claims across statuses via domain services when `APP_SEED_DEMO_DATA=true`, verified in `StaffSeederIT`), wrote `docs/demo-script.md`, updated `README.md` & `AI-WORKING-JOURNAL.md`, verified full local stack live (PostgreSQL 17 + Spring Boot 4.1.3 + Vite 8: live E2E API smoke check incl. concurrent pickup `[200, 409]`, PDF upload/download, OQ-10 masking, Swagger UI, and live browser walkthrough across all 3 portals with 0 console errors), fixed empty-history copy when an open info request exists |
 
 ## Completed tasks
 - 2026-11-29 — Planning: read original brief and owner's implementation spec; researched versions against official sources; wrote core docs, 12 ADRs, 9 feature specs, 36 tickets, issues.json.
@@ -85,6 +85,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Phase 3B Frontend Core (Tickets 029–032 — Phase 3 Complete): Officer portal (`OfficerOverviewPage`, `OfficerQueuePage` with FIFO ordering & 409 `CLAIM_ALREADY_ASSIGNED` conflict handling, `OfficerMyClaimsPage` with status tabs & filters, `OfficerAssessmentPage` with `allowedActions`-gated Pick Up / Request Information / Approve / Reject / Settle / Release dialogs, `OfficerTeamPage` read-only Workload & Performance tabs per OQ-04), Manager portal (`ManagerDashboardPage` with status/type breakdowns, queue ageing & per-currency exposure summary, `ManagerClaimsPage` search & filters, `ManagerClaimDetailPage` with `ReassignClaimDialog` & OQ-01 override Approve/Reject notices, `ManagerWorkloadPage`, `ManagerPerformancePage` with UTC date range filter & null-safe `—` hours, `ManagerLiabilityPage` strictly per-currency totals & `groupBy=none|market|claimType`), and removal of `ComingSoonPage` (zero placeholder routes remain); `npm run build` + `npm run lint` green with 0 errors and 0 warnings in authored files.
 - 2026-11-29 — Ticket 033 (Contract alignment & dev-only OpenAPI): Audited every backend controller/DTO/error code against frontend `types.ts`/`api.ts`/`schemas.ts` and feature specs; added `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1` (new dependency, enabled in `dev` profile only via `application.yml`, `OpenApiConfig`, and `SecurityConfig`), added 409 conflict cache refresh across all mutation hooks and 403/404 `ErrorState` across all three detail pages, fixed UTC parsing in `formatDate` for date-only `LocalDate` strings, aligned `feature-specs/README.md` & `reporting-and-liability-exposure.md`; verified with `OpenApiDevIT` + `SecurityConfigIT` (`./mvnw verify`: 280 unit/slice + 72 integration = 352 passing; `npm run build && npm run lint` green).
 - 2026-11-29 — Ticket 034 (Freshness & cache invalidation — Phase 4 Complete): Centralized `POLL_INTERVAL_MS = 30_000` and `QUERY_ROOTS` in `lib/queryClient.ts` (`refetchOnWindowFocus: true`, `refetchIntervalInBackground: false`), enabled consistent 30s polling on all 11 live query hooks (claim detail, timeline, info requests, documents, assignments, shared queue, claims lists, and all 4 management reports) removing ad-hoc call-site overrides, and ensured every mutation across `claims`, `assignments`, `documents`, and `decisions` invalidates all affected query keys on success and conflict; `npm run build && npm run lint` green (0 errors, 0 authored warnings; live multi-session polling check executed in Ticket 036).
+- 2026-11-29 — Phase 5 Verification (Tickets 035–036 — Project Complete): Audited all 12/12 Mandatory Tests 1:1 against `code-standards.md §8.2` (`./mvnw clean verify`: 280 unit/slice + 72 Testcontainers PostgreSQL 17 IT = 352 passing); implemented idempotent `DemoDataSeeder` (`APP_SEED_DEMO_DATA=true`) using real domain services (verified in `StaffSeederIT`); created `docs/demo-script.md` and finalized `README.md`, `progress-tracker.md`, and `AI-WORKING-JOURNAL.md`; verified full local stack startup from clean DB (`docker compose down -v && docker compose up -d postgres --wait`, `./mvnw spring-boot:run`, `npm run dev`) with live E2E API smoke test through Vite proxy (`[200, 409]` concurrent pickup, PDF upload/download, OQ-10 timeline masking, Swagger UI, per-currency liability & team reports) and live browser UI check across Claimant, Officer, and Manager portals (0 console errors, 0 failed requests; fixed 2 minor UI polish items found during browser check).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.

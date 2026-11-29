@@ -185,7 +185,7 @@ export function ManagerClaimsPage() {
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search reference or claimant name..."
+                  placeholder="Search reference or claimant..."
                   aria-label="Search claims by reference or claimant name"
                   className="pr-8 pl-8"
                 />

@@ -3,6 +3,8 @@ package com.claimsplatform.users.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.claimsplatform.AbstractIntegrationTest;
+import com.claimsplatform.claims.application.ClaimLifecycleService;
+import com.claimsplatform.shared.config.DemoDataSeeder;
 import com.claimsplatform.users.domain.User;
 import com.claimsplatform.users.domain.UserRole;
 import java.util.List;
@@ -35,6 +37,12 @@ class StaffSeederIT extends AbstractIntegrationTest {
 	private StaffSeeder staffSeeder;
 
 	@Autowired
+	private DemoDataSeeder demoDataSeeder;
+
+	@Autowired
+	private ClaimLifecycleService claimLifecycleService;
+
+	@Autowired
 	private UserRepository userRepository;
 
 	@Autowired
@@ -45,7 +53,9 @@ class StaffSeederIT extends AbstractIntegrationTest {
 
 	@AfterAll
 	void cleanUp() {
-		jdbcTemplate.execute("TRUNCATE TABLE users RESTART IDENTITY CASCADE");
+		jdbcTemplate.execute(
+				"TRUNCATE TABLE audit_log, claim_decisions, claim_information_requests, claim_documents, claim_assignments, claims, users RESTART IDENTITY CASCADE"
+		);
 	}
 
 	@Test
@@ -71,8 +81,15 @@ class StaffSeederIT extends AbstractIntegrationTest {
 		// Empty password for officer2 was skipped gracefully without failing startup.
 		assertThat(userRepository.findByEmail("officer2@example.test")).isEmpty();
 
-		// Run a second time: must remain strictly idempotent.
+		// Demo claims seeded across statuses via domain services when demo-data=true, and strictly idempotent.
+		long initialDemoClaimCount = claimLifecycleService.countAllClaims();
+		assertThat(initialDemoClaimCount).isEqualTo(6);
+
+		// Run a second time: both seeders must remain strictly idempotent.
 		staffSeeder.run(new DefaultApplicationArguments());
+		demoDataSeeder.run(new DefaultApplicationArguments());
+
+		assertThat(claimLifecycleService.countAllClaims()).isEqualTo(initialDemoClaimCount);
 
 		List<User> afterSecondRun = userRepository.findAll();
 		assertThat(afterSecondRun).hasSize(3);

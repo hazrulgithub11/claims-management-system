@@ -75,6 +75,14 @@ public class ClaimLifecycleService {
 	}
 
 	/**
+	 * Counts all claims in the database (used by the optional dev demo-data seeder for idempotency).
+	 */
+	@Transactional(readOnly = true)
+	public long countAllClaims() {
+		return claimRepository.count();
+	}
+
+	/**
 	 * Counts active (undecided or approved-not-settled) claims currently assigned to an officer.
 	 */
 	@Transactional(readOnly = true)

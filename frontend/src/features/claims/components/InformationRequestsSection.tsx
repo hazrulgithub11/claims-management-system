@@ -537,8 +537,8 @@ export function InformationRequestsSection({
                 icon={MessageSquare}
                 title="No past information requests"
                 description={
-                  showOpenActionCard
-                    ? 'Previous requests and responses will appear here once completed.'
+                  activeOpenRequest !== null
+                    ? 'Your open request is shown above. Completed requests and responses will appear here.'
                     : 'No additional information has been requested for this claim.'
                 }
                 className="py-8"
