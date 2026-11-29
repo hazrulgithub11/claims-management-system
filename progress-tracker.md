@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:33 UTC+8 — Ticket 023 completed (`GET /api/management/performance` & `GET /api/management/liability-exposure`; `./mvnw verify`: 278 unit/slice + 67 IT passing).
+**Last updated:** 2026-11-29 18:37 UTC+8 — Phase 2 Backend Core completed (Tickets 007–024 all green; all 12 Mandatory Tests passing; `./mvnw verify`: 280 unit/slice + 69 IT passing).
 
 ## Overall status
 
@@ -13,9 +13,9 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | 🔄 In progress (Phase 2 — Backend core) |
+| Application code | 🔄 In progress (Phase 3 — Frontend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [024](tickets/024-claim-timeline.md).
+**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [025](tickets/025-frontend-auth-context-login-register-guards.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -24,7 +24,7 @@
 | Phase | Goal | Tickets | Status |
 |---|---|---|---|
 | 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ✅ Done |
-| 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | 🔄 In progress |
+| 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ✅ Done |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
 | 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
@@ -60,7 +60,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 021 | Settle | ✅ | `POST /api/claims/{id}/settle` (assigned officer, `APPROVED` only, optional `SettleClaimRequest` note), marks `SETTLED` with `settledAt`/`settledBy`, preserves approved `settlementAmount` (OQ-02), marks active assignment `COMPLETED`, writes `CLAIM_SETTLED` audit row, manager → 403; `SettlementIT` (2, incl. Mandatory Test #12) green |
 | 022 | Management dashboard and workload | ✅ | `ManagementQueryRepository` (parameterised SQL aggregates), `ManagementService` (`@Transactional(readOnly = true)`), `ManagementController` (`GET /api/management/dashboard` MANAGER-only with all 7 statuses + `countsByType` + `oldestPendingSubmittedAt` + `liabilitySummary`; `GET /api/management/workload` MANAGER/OFFICER read-only with active officers including zero-claim officers); `ManagementDashboardIT` (3) green |
 | 023 | Performance and liability exposure | ✅ | `LiabilityGroupBy`, `PerformanceMetricsCalculator` (inclusive UTC date bounds + null-safe 1-decimal `HALF_UP` hours), `GET /api/management/liability-exposure` (MANAGER-only, per-currency OQ-06/OQ-14 totals reusing dashboard query, `groupBy=none|market|claimType`, optional `market`/`claimType` filters, REJECTED/WITHDRAWN excluded), `GET /api/management/performance` (MANAGER/OFFICER read-only, `from`/`to` range validation, actual decision makers, releases, first-assignment handling & time-to-decision hours); `PerformanceMetricsCalculatorTest` (4) + `ReportingAndLiabilityIT` (3) green |
-| 024 | Claim timeline | ⏳ | |
+| 024 | Claim timeline | ✅ | `ClaimTimelineController` (`GET /api/claims/{id}/timeline`), `ClaimTimelineService`, `ClaimTimelineMapper` (chronological CLAIM audit events, backend-built summaries, strict OQ-10 claimant masking hiding `CLAIM_REASSIGNED`, staff names/IDs & internal release/reassign reasons), `TimelineEventResponse`/`TimelineActorResponse`; `ClaimTimelineMapperTest` (2) + `AuditTrailIT` (2, Mandatory Test #11 covering all 12 audit actions, failed-action zero-row atomicity & role-scoped timeline) green |
 | 025 | Frontend auth (context, login, register, guards) | ⏳ | |
 | 026 | Role layouts and navigation | ⏳ | |
 | 027 | Claimant overview, list, submit | ⏳ | |
@@ -80,6 +80,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Phase 2A Backend Core (Tickets 007, 009, 008, 010): JWT HS256 resource server + RBAC + CORS (`SecurityConfig`, `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`), append-only mandatory-tx `AuditService`/`AuditLogRepository`, `UserService` boundary + `/api/auth/{register,login,me}` endpoints + `AbstractIntegrationTest` auth helpers, and `ClaimTransition`/`Claim` state machine + `AllowedActionsCalculator` + `ClaimLifecycleService` (`./mvnw verify`: 254 unit/slice + 25 integration tests passing).
 - 2026-11-29 — Phase 2B Backend Core (Tickets 011–017): markets config (`GET /api/config/markets`), claim submission (`POST /api/claims`), role-scoped claim listing/detail (`GET /api/claims`, `GET /api/claims/{id}` with OQ-10 masking), atomic claim withdrawal (`POST /api/claims/{id}/withdraw`), shared queue (`GET /api/assignments/queue`), atomic pickup (`POST /api/claims/{id}/assign`), release (`POST /api/claims/{id}/release`), manager reassignment (`POST /api/claims/{id}/reassign`), active officers workload directory (`GET /api/users/officers`), and assignment history (`GET /api/claims/{id}/assignments`); Mandatory Tests #1, #3, #4, #6, #7, #8, #9 green (`./mvnw verify`: 264 unit/slice + 48 integration tests passing).
 - 2026-11-29 — Phase 2C Backend Core (Tickets 018–021): local disk document storage (`DocumentStorage`/`LocalDiskDocumentStorage` + `DocumentFileValidator` magic-byte/type/size/sanitisation) & document endpoints (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content`), information request/response loop (`POST /request-information`, `POST /respond-information` with document linking, `GET /information-requests` with OQ-10 masking, `ClaimDetailResponse.openInformationRequest`), claim decisions (`POST /approve`, `POST /reject` with OQ-01 manager override closing open info requests, `ClaimDetailResponse.decision` with claimant `decidedBy` omission), and claim settlement (`POST /settle`, officer-only, preserving approved `settlementAmount`); Mandatory Tests #2, #5, #10, #12 green (`./mvnw verify`: 274 unit/slice + 61 integration tests passing).
+- 2026-11-29 — Phase 2D Backend Core (Tickets 022–024 — Phase 2 Complete): read-only management reporting (`ManagementQueryRepository`, `ManagementService`, `ManagementController`) for `GET /api/management/dashboard`, `GET /api/management/workload`, `GET /api/management/performance` (inclusive UTC date-range filter, first-assignment handling hours, null-safe averages), and `GET /api/management/liability-exposure` (per-currency OQ-06/OQ-14 totals & `groupBy=none|market|claimType` breakdowns excluding REJECTED/WITHDRAWN), plus role-masked claim timeline (`GET /api/claims/{id}/timeline` with OQ-10 masking) and Mandatory Test #11 (`AuditTrailIT` verifying all 12 audit actions); all 12 Mandatory Tests green (`./mvnw verify`: 280 unit/slice + 69 integration tests passing).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.
@@ -103,7 +104,7 @@ None.
 | 8 Claimant withdraws pending | ✅ passing (`WithdrawClaimIT.claimantWithdrawsPendingClaim`) |
 | 9 Can't withdraw assigned | ✅ passing (`WithdrawClaimIT.claimantCannotWithdrawAssignedClaim`) |
 | 10 Invalid transitions rejected | ✅ passing (`ClaimStateMachineTest`: 228 unit tests + `InvalidTransitionIT`) |
-| 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
+| 11 Audit records created | ✅ passing (`AuditModuleIT` + `AuditTrailIT` covering all 12 audit actions, failed-action rollback & OQ-10 timeline masking) |
 | 12 Settlement recorded correctly | ✅ passing (`SettlementIT.settlementAmountRecordedCorrectly`) |
 
 ## Outstanding decisions / open questions
