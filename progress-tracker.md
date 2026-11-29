@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:37 UTC+8 — Phase 2 Backend Core completed (Tickets 007–024 all green; all 12 Mandatory Tests passing; `./mvnw verify`: 280 unit/slice + 69 IT passing).
+**Last updated:** 2026-11-29 18:44 UTC+8 — Ticket 025 completed (frontend auth context, login/register pages, session restoration, route guards; `npm run build` + `npm run lint` green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 3 — Frontend core) |
 
-**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [025](tickets/025-frontend-auth-context-login-register-guards.md).
+**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [026](tickets/026-role-layouts-and-navigation.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ✅ Done |
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ✅ Done |
-| 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
+| 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | 🔄 In progress |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
 | 5 — Verification | 12 mandatory tests confirmed, demo script, docs final pass | 035–036 | ⏳ Not started |
 
@@ -61,7 +61,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 022 | Management dashboard and workload | ✅ | `ManagementQueryRepository` (parameterised SQL aggregates), `ManagementService` (`@Transactional(readOnly = true)`), `ManagementController` (`GET /api/management/dashboard` MANAGER-only with all 7 statuses + `countsByType` + `oldestPendingSubmittedAt` + `liabilitySummary`; `GET /api/management/workload` MANAGER/OFFICER read-only with active officers including zero-claim officers); `ManagementDashboardIT` (3) green |
 | 023 | Performance and liability exposure | ✅ | `LiabilityGroupBy`, `PerformanceMetricsCalculator` (inclusive UTC date bounds + null-safe 1-decimal `HALF_UP` hours), `GET /api/management/liability-exposure` (MANAGER-only, per-currency OQ-06/OQ-14 totals reusing dashboard query, `groupBy=none|market|claimType`, optional `market`/`claimType` filters, REJECTED/WITHDRAWN excluded), `GET /api/management/performance` (MANAGER/OFFICER read-only, `from`/`to` range validation, actual decision makers, releases, first-assignment handling & time-to-decision hours); `PerformanceMetricsCalculatorTest` (4) + `ReportingAndLiabilityIT` (3) green |
 | 024 | Claim timeline | ✅ | `ClaimTimelineController` (`GET /api/claims/{id}/timeline`), `ClaimTimelineService`, `ClaimTimelineMapper` (chronological CLAIM audit events, backend-built summaries, strict OQ-10 claimant masking hiding `CLAIM_REASSIGNED`, staff names/IDs & internal release/reassign reasons), `TimelineEventResponse`/`TimelineActorResponse`; `ClaimTimelineMapperTest` (2) + `AuditTrailIT` (2, Mandatory Test #11 covering all 12 audit actions, failed-action zero-row atomicity & role-scoped timeline) green |
-| 025 | Frontend auth (context, login, register, guards) | ⏳ | |
+| 025 | Frontend auth (context, login, register, guards) | ✅ | `features/auth/` (`AuthProvider`, `authContext`, `authStorage`, `api`, `schemas`, `RequireAuth`/`RequireRole`/`RedirectHome`, `LoginPage`, `RegisterPage`), Axios Bearer + 401 cache-clear/toast, auto-login after register; `npm run build` + `npm run lint` green (manual E2E flow check deferred to Ticket 036 demo run) |
 | 026 | Role layouts and navigation | ⏳ | |
 | 027 | Claimant overview, list, submit | ⏳ | |
 | 028 | Claimant claim detail (timeline, documents, info response, withdraw) | ⏳ | |
