@@ -1,5 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { ComingSoonPage } from '@/components/ComingSoonPage'
+import { OfficerMyClaimsPage } from '@/features/assignments/pages/OfficerMyClaimsPage'
+import { OfficerOverviewPage } from '@/features/assignments/pages/OfficerOverviewPage'
+import { OfficerQueuePage } from '@/features/assignments/pages/OfficerQueuePage'
 import { RedirectHome } from '@/features/auth/components/RedirectHome'
 import { RequireRole } from '@/features/auth/components/RequireRole'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
@@ -65,30 +68,15 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: (
-          <ComingSoonPage
-            title="Officer Overview"
-            description="Queue status and your assigned workload."
-          />
-        ),
+        element: <OfficerOverviewPage />,
       },
       {
         path: 'queue',
-        element: (
-          <ComingSoonPage
-            title="Shared Queue"
-            description="Pending claims awaiting pickup, ordered oldest first."
-          />
-        ),
+        element: <OfficerQueuePage />,
       },
       {
         path: 'claims',
-        element: (
-          <ComingSoonPage
-            title="My Assigned Claims"
-            description="Claims currently assigned to you for assessment."
-          />
-        ),
+        element: <OfficerMyClaimsPage />,
       },
       {
         path: 'claims/:id',
