@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:16 UTC+8 — Ticket 003 completed (Flyway baseline schema and JPA entities).
+**Last updated:** 2026-11-29 17:17 UTC+8 — Ticket 004 completed (idempotent dev staff account seeder).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 1) |
 
-**Current milestone:** Phase 1 — Foundation. **Next ticket:** [004](tickets/004-dev-seeder-for-staff-accounts.md).
+**Current milestone:** Phase 1 — Foundation. **Next ticket:** [005](tickets/005-global-error-handling-and-api-conventions.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (0.1 h of 5 h cap).
 
@@ -40,7 +40,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 001 | Repo skeleton and Docker Compose PostgreSQL | ✅ | `postgres:17-alpine` healthy (`POSTGRES_PORT=5433` in local `.env` as host Postgres occupies 5432) |
 | 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ✅ | Boot 4.1.3, Java 21, modular packages, `AppProperties`, `AbstractIntegrationTest` (`postgres:17-alpine`); `./mvnw verify` green |
 | 003 | Flyway baseline schema | ✅ | `V1__init_schema.sql` (7 tables + `claim_reference_seq`, partial unique indexes, CHECK constraints), 7 JPA entities, `SchemaConstraintsIT` (5 tests) passing with `ddl-auto=validate` |
-| 004 | Dev seeder for staff accounts | ⏳ | |
+| 004 | Dev seeder for staff accounts | ✅ | `UserRepository`, `PasswordEncoderConfig` (BCrypt 10), `StaffSeeder` (`@Profile("dev")`); `StaffSeederTest` (2) + `StaffSeederIT` (1) green; idempotent & skips empty passwords |
 | 005 | Global error handling and API conventions | ⏳ | |
 | 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ⏳ | |
