@@ -157,14 +157,14 @@ class SecurityConfigIT extends AbstractIntegrationTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
-		// Allowed roles pass security (not 401/403; controller not yet registered -> 404)
+		// Allowed roles pass security and reach registered management controllers -> 200 OK
 		mockMvc.perform(get("/api/management/workload")
 						.header(HttpHeaders.AUTHORIZATION, "Bearer " + officerToken))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isOk());
 
 		mockMvc.perform(get("/api/management/dashboard")
 						.header(HttpHeaders.AUTHORIZATION, "Bearer " + managerToken))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isOk());
 	}
 
 	@Test

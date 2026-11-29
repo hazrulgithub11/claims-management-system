@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:21 UTC+8 — Phase 2C completed (Tickets 018–021 all green; Mandatory Tests #2, #5, #10, #12 passing; `./mvnw verify`: 274 unit/slice + 61 IT passing).
+**Last updated:** 2026-11-29 18:25 UTC+8 — Ticket 022 completed (`GET /api/management/dashboard` & `GET /api/management/workload`; `./mvnw verify`: 274 unit/slice + 64 IT passing).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [022](tickets/022-management-dashboard-and-workload.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [023](tickets/023-performance-and-liability-exposure.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -58,7 +58,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 019 | Request and respond to information | ✅ | `ClaimInformationRequestRepository`, `InformationRequestService`, `InformationRequestController` (`POST /request-information`, `POST /respond-information` with optional `documentIds` linking, `GET /information-requests` with OQ-10 masking), `ClaimResponseMapper` populated `openInformationRequest`, `ClaimLifecycleService.closeOpenInformationRequestIfPresent`; `ClaimResponseMapperTest` (2) + `InformationRequestIT` (2) green |
 | 020 | Approve and reject | ✅ | `ClaimDecisionRepository`, `ClaimDecisionQueryService`, `DecisionService`, `DecisionController` (`POST /approve`, `POST /reject`), `AssignmentService.completeActiveAssignment`, `ClaimDetailResponse.decision` (OQ-10 `decidedBy` omitted for claimants), OQ-01 manager override closing open info requests; `ClaimAssessmentIT` (3, incl. Mandatory Test #2), `ManagerDecisionIT` (2, incl. Mandatory Test #5 & concurrent race), `InvalidTransitionIT` (1, Mandatory Test #10 API part) green |
 | 021 | Settle | ✅ | `POST /api/claims/{id}/settle` (assigned officer, `APPROVED` only, optional `SettleClaimRequest` note), marks `SETTLED` with `settledAt`/`settledBy`, preserves approved `settlementAmount` (OQ-02), marks active assignment `COMPLETED`, writes `CLAIM_SETTLED` audit row, manager → 403; `SettlementIT` (2, incl. Mandatory Test #12) green |
-| 022 | Management dashboard and workload | ⏳ | |
+| 022 | Management dashboard and workload | ✅ | `ManagementQueryRepository` (parameterised SQL aggregates), `ManagementService` (`@Transactional(readOnly = true)`), `ManagementController` (`GET /api/management/dashboard` MANAGER-only with all 7 statuses + `countsByType` + `oldestPendingSubmittedAt` + `liabilitySummary`; `GET /api/management/workload` MANAGER/OFFICER read-only with active officers including zero-claim officers); `ManagementDashboardIT` (3) green |
 | 023 | Performance and liability exposure | ⏳ | |
 | 024 | Claim timeline | ⏳ | |
 | 025 | Frontend auth (context, login, register, guards) | ⏳ | |
