@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:17 UTC+8 — Ticket 004 completed (idempotent dev staff account seeder).
+**Last updated:** 2026-11-29 17:22 UTC+8 — Phase 1 completed (Tickets 001–006 all green).
 
 ## Overall status
 
@@ -13,17 +13,17 @@
 | Feature specs (9) | ✅ Done |
 | Implementation tickets (36) + `tickets/issues.json` | ✅ Written |
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
-| Application code | 🔄 In progress (Phase 1) |
+| Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 1 — Foundation. **Next ticket:** [005](tickets/005-global-error-handling-and-api-conventions.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [007](tickets/007-security-configuration-jwt-resource-server-bcrypt-cors.md).
 
-**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (0.1 h of 5 h cap).
+**Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
 ## Phases
 
 | Phase | Goal | Tickets | Status |
 |---|---|---|---|
-| 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | 🔄 In progress |
+| 1 — Foundation | Repo skeleton, PostgreSQL via Docker Compose, backend + frontend scaffolds, schema migration, seed, error handling | 001–006 | ✅ Done |
 | 2 — Backend core | Security, auth, audit, lifecycle, all claim endpoints, reporting | 007–024 | ⏳ Not started |
 | 3 — Frontend core | Auth UI, three role layouts, all role pages | 025–032 | ⏳ Not started |
 | 4 — Integration | Contract alignment, optional OpenAPI, freshness/cache invalidation | 033–034 | ⏳ Not started |
@@ -41,7 +41,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 002 | Backend scaffold (Spring Boot 4.1, Java 21) | ✅ | Boot 4.1.3, Java 21, modular packages, `AppProperties`, `AbstractIntegrationTest` (`postgres:17-alpine`); `./mvnw verify` green |
 | 003 | Flyway baseline schema | ✅ | `V1__init_schema.sql` (7 tables + `claim_reference_seq`, partial unique indexes, CHECK constraints), 7 JPA entities, `SchemaConstraintsIT` (5 tests) passing with `ddl-auto=validate` |
 | 004 | Dev seeder for staff accounts | ✅ | `UserRepository`, `PasswordEncoderConfig` (BCrypt 10), `StaffSeeder` (`@Profile("dev")`); `StaffSeederTest` (2) + `StaffSeederIT` (1) green; idempotent & skips empty passwords |
-| 005 | Global error handling and API conventions | ⏳ | |
+| 005 | Global error handling and API conventions | ✅ | `PageResponse<T>`, `ProblemDetailFactory`, domain exceptions (`ApiException` hierarchy), `GlobalExceptionHandler`; `GlobalExceptionHandlerTest` (9) + `ProblemDetailFactoryTest` (2) + `PageResponseTest` (2) green |
 | 006 | Frontend scaffold (Vite, Tailwind 4, shadcn/ui, router, query) | ✅ | React 19, Vite 8, TS 7, Tailwind 4, shadcn/ui (base-nova), React Router 8, TanStack Query 5; build+lint green |
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ⏳ | |
 | 008 | Auth endpoints (register, login, me) | ⏳ | |
@@ -76,6 +76,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 
 ## Completed tasks
 - 2026-11-29 — Planning: read original brief and owner's implementation spec; researched versions against official sources; wrote core docs, 12 ADRs, 9 feature specs, 36 tickets, issues.json.
+- 2026-11-29 — Phase 1 Foundation (Tickets 001–006): Docker Compose PG 17, Spring Boot 4.1.3 / Java 21 backend scaffold, Vite 8 / React 19 / Tailwind 4 / shadcn/ui frontend scaffold, Flyway V1 schema + 7 JPA entities, dev `StaffSeeder`, RFC 9457 `GlobalExceptionHandler` + `PageResponse<T>` (backend `./mvnw verify`: 15 unit/slice + 7 integration tests passing).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.
@@ -83,7 +84,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - Owner: choose local seed passwords in `.env` (copy from `.env.example`).
 
 ## Known bugs
-None (no code yet).
+None.
 
 ## Testing status
 
