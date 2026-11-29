@@ -9,6 +9,9 @@ import com.claimsplatform.claims.domain.ClaimInformationRequest;
 import com.claimsplatform.claims.domain.ClaimStatus;
 import com.claimsplatform.claims.domain.InformationRequestStatus;
 import com.claimsplatform.claims.infrastructure.ClaimInformationRequestRepository;
+import com.claimsplatform.decisions.api.dto.ClaimDecisionSummaryResponse;
+import com.claimsplatform.decisions.application.ClaimDecisionQueryService;
+import com.claimsplatform.decisions.domain.ClaimDecision;
 import com.claimsplatform.shared.api.MoneyFormatter;
 import com.claimsplatform.shared.api.PageResponse;
 import com.claimsplatform.shared.api.PersonSummaryResponse;
@@ -32,13 +35,16 @@ public class ClaimResponseMapper {
 
 	private final UserService userService;
 	private final ClaimInformationRequestRepository informationRequestRepository;
+	private final ClaimDecisionQueryService claimDecisionQueryService;
 
 	public ClaimResponseMapper(
 			UserService userService,
-			ClaimInformationRequestRepository informationRequestRepository
+			ClaimInformationRequestRepository informationRequestRepository,
+			ClaimDecisionQueryService claimDecisionQueryService
 	) {
 		this.userService = userService;
 		this.informationRequestRepository = informationRequestRepository;
+		this.claimDecisionQueryService = claimDecisionQueryService;
 	}
 
 	public ClaimDetailResponse toDetail(Claim claim, CurrentUser viewer) {
@@ -52,6 +58,11 @@ public class ClaimResponseMapper {
 					.orElse(null);
 		}
 
+		ClaimDecision decision = null;
+		if (claim.getId() != null && hasDecisionStatus(claim.getStatus())) {
+			decision = claimDecisionQueryService.findLatestForClaim(claim.getId()).orElse(null);
+		}
+
 		Set<Long> userIds = new LinkedHashSet<>();
 		userIds.add(claim.getClaimantId());
 		if (!viewer.isClaimant()) {
@@ -61,25 +72,30 @@ public class ClaimResponseMapper {
 			if (openRequest != null) {
 				userIds.add(openRequest.getRequestedBy());
 			}
+			if (decision != null) {
+				userIds.add(decision.getDecidedBy());
+			}
 		}
 
 		Map<Long, User> usersById = userService.findAllByIds(userIds);
-		return toDetail(claim, viewer, usersById, openRequest);
+		return toDetail(claim, viewer, usersById, openRequest, decision);
 	}
 
 	public ClaimDetailResponse toDetail(Claim claim, CurrentUser viewer, Map<Long, User> usersById) {
-		return toDetail(claim, viewer, usersById, null);
+		return toDetail(claim, viewer, usersById, null, null);
 	}
 
 	public ClaimDetailResponse toDetail(
 			Claim claim,
 			CurrentUser viewer,
 			Map<Long, User> usersById,
-			ClaimInformationRequest openRequest
+			ClaimInformationRequest openRequest,
+			ClaimDecision decision
 	) {
 		PersonSummaryResponse claimant = toPersonSummary(claim.getClaimantId(), usersById);
 		PersonSummaryResponse currentOfficer = toOfficerSummary(claim.getCurrentOfficerId(), viewer, usersById);
 		OpenInformationRequestSummaryResponse openInfoSummary = toOpenInfoSummary(openRequest, viewer, usersById);
+		ClaimDecisionSummaryResponse decisionSummary = toDecisionSummary(decision, viewer, usersById);
 
 		return new ClaimDetailResponse(
 				claim.getId(),
@@ -98,6 +114,7 @@ public class ClaimResponseMapper {
 				claim.getWithdrawnAt(),
 				claim.getSettledAt(),
 				openInfoSummary,
+				decisionSummary,
 				AllowedActionsCalculator.compute(claim, viewer),
 				claim.getCreatedAt(),
 				claim.getUpdatedAt()
@@ -186,5 +203,32 @@ public class ClaimResponseMapper {
 				openRequest.getRequestedAt(),
 				openRequest.getStatus()
 		);
+	}
+
+	private ClaimDecisionSummaryResponse toDecisionSummary(
+			ClaimDecision decision,
+			CurrentUser viewer,
+			Map<Long, User> usersById
+	) {
+		if (decision == null) {
+			return null;
+		}
+		PersonSummaryResponse decidedBy = viewer.isClaimant()
+				? null
+				: toPersonSummary(decision.getDecidedBy(), usersById);
+		return new ClaimDecisionSummaryResponse(
+				decision.getDecision(),
+				decision.getDecisionReason(),
+				MoneyFormatter.format(decision.getSettlementAmount()),
+				decidedBy,
+				decision.getDecidedByRole(),
+				decision.getDecidedAt()
+		);
+	}
+
+	private static boolean hasDecisionStatus(ClaimStatus status) {
+		return status == ClaimStatus.APPROVED
+				|| status == ClaimStatus.REJECTED
+				|| status == ClaimStatus.SETTLED;
 	}
 }

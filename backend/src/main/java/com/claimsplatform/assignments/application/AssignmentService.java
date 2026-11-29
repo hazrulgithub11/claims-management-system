@@ -40,6 +40,7 @@ import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -295,6 +296,20 @@ public class AssignmentService {
 						activeCounts.getOrDefault(officer.getId(), 0L)
 				))
 				.toList();
+	}
+
+	/**
+	 * ASM-3 / ASM-4: marks the active assignment for a claim as COMPLETED when rejected or settled.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void completeActiveAssignment(Long claimId, Instant completedAt) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		Objects.requireNonNull(completedAt, "completedAt must not be null");
+		claimAssignmentRepository.findByClaimIdAndAssignmentStatus(claimId, AssignmentStatus.ACTIVE)
+				.ifPresent(active -> {
+					active.markCompleted(completedAt);
+					claimAssignmentRepository.saveAndFlush(active);
+				});
 	}
 
 	private PersonSummaryResponse toPersonSummary(Long userId, Map<Long, User> usersById) {

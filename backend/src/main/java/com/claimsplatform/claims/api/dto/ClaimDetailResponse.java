@@ -2,6 +2,7 @@ package com.claimsplatform.claims.api.dto;
 
 import com.claimsplatform.claims.domain.ClaimStatus;
 import com.claimsplatform.claims.domain.ClaimType;
+import com.claimsplatform.decisions.api.dto.ClaimDecisionSummaryResponse;
 import com.claimsplatform.shared.api.PersonSummaryResponse;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,6 +25,7 @@ public record ClaimDetailResponse(
 		Instant withdrawnAt,
 		Instant settledAt,
 		OpenInformationRequestSummaryResponse openInformationRequest,
+		ClaimDecisionSummaryResponse decision,
 		List<String> allowedActions,
 		Instant createdAt,
 		Instant updatedAt

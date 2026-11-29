@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:12 UTC+8 — Ticket 019 completed (information request & response loop; `./mvnw verify`: 273 unit/slice + 53 IT passing).
+**Last updated:** 2026-11-29 18:17 UTC+8 — Ticket 020 completed (approve/reject + manager override; Mandatory Tests #2, #5, #10 passing; `./mvnw verify`: 274 unit/slice + 59 IT passing).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [020](tickets/020-approve-and-reject.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [021](tickets/021-settle.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -56,7 +56,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 017 | Manager reassign + officers list + assignment history | ✅ | `POST /api/claims/{id}/reassign` (conditional update on expected officer, `INVALID_REASSIGNMENT_TARGET` 400, flush `REASSIGNED` before new `ACTIVE`, audit `CLAIM_REASSIGNED`), `GET /api/users/officers` (`UserController` + batch active counts), `GET /api/claims/{id}/assignments` (newest-first, role-scoped); `ReassignAndHistoryIT` (3) green |
 | 018 | Documents upload / list / download | ✅ | `DocumentStorage` + `LocalDiskDocumentStorage` (`<claimId>/<uuid>.<ext>`, startup dir check, path-traversal guard, rollback cleanup), `DocumentFileValidator` (10 MB, PDF/JPEG/PNG MIME + ext + magic bytes, filename sanitiser), `ClaimDocumentRepository`, `DocumentService`, `DocumentController` (`POST/GET /api/claims/{id}/documents`, streamed `GET .../content` with `nosniff`); `DocumentFileValidatorTest` (4) + `LocalDiskDocumentStorageTest` (3) + `DocumentServiceTest` (1) + `DocumentManagementIT` (3) green |
 | 019 | Request and respond to information | ✅ | `ClaimInformationRequestRepository`, `InformationRequestService`, `InformationRequestController` (`POST /request-information`, `POST /respond-information` with optional `documentIds` linking, `GET /information-requests` with OQ-10 masking), `ClaimResponseMapper` populated `openInformationRequest`, `ClaimLifecycleService.closeOpenInformationRequestIfPresent`; `ClaimResponseMapperTest` (2) + `InformationRequestIT` (2) green |
-| 020 | Approve and reject | ⏳ | |
+| 020 | Approve and reject | ✅ | `ClaimDecisionRepository`, `ClaimDecisionQueryService`, `DecisionService`, `DecisionController` (`POST /approve`, `POST /reject`), `AssignmentService.completeActiveAssignment`, `ClaimDetailResponse.decision` (OQ-10 `decidedBy` omitted for claimants), OQ-01 manager override closing open info requests; `ClaimAssessmentIT` (3, incl. Mandatory Test #2), `ManagerDecisionIT` (2, incl. Mandatory Test #5 & concurrent race), `InvalidTransitionIT` (1, Mandatory Test #10 API part) green |
 | 021 | Settle | ⏳ | |
 | 022 | Management dashboard and workload | ⏳ | |
 | 023 | Performance and liability exposure | ⏳ | |
@@ -93,15 +93,15 @@ None.
 | Mandatory test (see [code-standards.md §8.2](code-standards.md#82-mandatory-tests-confirmed-owner--must-all-exist-and-pass)) | Status |
 |---|---|
 | 1 Claimant can't access another's claim | ✅ passing (`ClaimAccessIT.claimantCannotReadAnotherClaimantsClaim`) |
-| 2 Officer can't process another's claim | ⏳ |
+| 2 Officer can't process another's claim | ✅ passing (`ClaimAssessmentIT.officerCannotProcessAnotherOfficersClaim`) |
 | 3 Officer sees queue | ✅ passing (`AssignmentQueueIT.officerSeesSharedPendingQueue`) |
 | 4 Concurrent pickup — one winner | ✅ passing (`ConcurrentPickupIT.onlyOneOfTwoConcurrentPickupsSucceeds`) |
-| 5 Manager approves/rejects any | ⏳ |
+| 5 Manager approves/rejects any | ✅ passing (`ManagerDecisionIT.managerCanApproveAndRejectAnyClaim`) |
 | 6 Officer releases own with reason | ✅ passing (`ReleaseClaimIT.officerReleasesOwnClaimWithReason`) |
 | 7 Released → PENDING_ASSIGNMENT | ✅ passing (`ReleaseClaimIT.releasedClaimReturnsToPendingAssignment`) |
 | 8 Claimant withdraws pending | ✅ passing (`WithdrawClaimIT.claimantWithdrawsPendingClaim`) |
 | 9 Can't withdraw assigned | ✅ passing (`WithdrawClaimIT.claimantCannotWithdrawAssignedClaim`) |
-| 10 Invalid transitions rejected | 🔄 unit matrix done (`ClaimStateMachineTest`: 228 tests); API-level IT in 020 |
+| 10 Invalid transitions rejected | ✅ passing (`ClaimStateMachineTest`: 228 unit tests + `InvalidTransitionIT`) |
 | 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
 | 12 Settlement recorded correctly | ⏳ |
 
