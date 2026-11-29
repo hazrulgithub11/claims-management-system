@@ -1,5 +1,7 @@
 package com.claimsplatform.assignments.application;
 
+import com.claimsplatform.assignments.api.dto.ClaimAssignmentResponse;
+import com.claimsplatform.assignments.api.dto.ReassignClaimRequest;
 import com.claimsplatform.assignments.api.dto.ReleaseClaimRequest;
 import com.claimsplatform.assignments.domain.AssignmentStatus;
 import com.claimsplatform.assignments.domain.ClaimAssignment;
@@ -15,30 +17,43 @@ import com.claimsplatform.claims.domain.Claim;
 import com.claimsplatform.claims.domain.ClaimStatus;
 import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.shared.api.PageResponse;
+import com.claimsplatform.shared.api.PersonSummaryResponse;
+import com.claimsplatform.shared.error.BadRequestException;
 import com.claimsplatform.shared.error.ClaimAlreadyAssignedException;
 import com.claimsplatform.shared.error.ConflictException;
 import com.claimsplatform.shared.error.ForbiddenOperationException;
+import com.claimsplatform.shared.error.InvalidStateTransitionException;
 import com.claimsplatform.shared.security.CurrentUser;
 import com.claimsplatform.shared.security.CurrentUserProvider;
+import com.claimsplatform.users.api.dto.OfficerSummaryResponse;
+import com.claimsplatform.users.application.UserService;
+import com.claimsplatform.users.domain.User;
+import com.claimsplatform.users.domain.UserRole;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Application service for the shared assignment queue and claim assignment lifecycle.
+ * Application service for the shared assignment queue, pickup, release, reassignment, history, and officer workload list.
  */
 @Service
 public class AssignmentService {
 
+	public static final String INVALID_REASSIGNMENT_TARGET_CODE = "INVALID_REASSIGNMENT_TARGET";
+
 	private final ClaimService claimService;
 	private final ClaimLifecycleService claimLifecycleService;
 	private final ClaimAssignmentRepository claimAssignmentRepository;
+	private final UserService userService;
 	private final AuditService auditService;
 	private final CurrentUserProvider currentUserProvider;
 	private final Clock clock;
@@ -47,6 +62,7 @@ public class AssignmentService {
 			ClaimService claimService,
 			ClaimLifecycleService claimLifecycleService,
 			ClaimAssignmentRepository claimAssignmentRepository,
+			UserService userService,
 			AuditService auditService,
 			CurrentUserProvider currentUserProvider,
 			Clock clock
@@ -54,6 +70,7 @@ public class AssignmentService {
 		this.claimService = claimService;
 		this.claimLifecycleService = claimLifecycleService;
 		this.claimAssignmentRepository = claimAssignmentRepository;
+		this.userService = userService;
 		this.auditService = auditService;
 		this.currentUserProvider = currentUserProvider;
 		this.clock = clock;
@@ -151,5 +168,137 @@ public class AssignmentService {
 		);
 
 		return claimService.toClaimDetail(releasedClaim, currentUser);
+	}
+
+	/**
+	 * ASG-6 / ASG-8: manager reassigns an UNDER_REVIEW or INFORMATION_REQUESTED claim to another active officer atomically.
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional
+	public ClaimDetailResponse reassignClaim(Long claimId, ReassignClaimRequest request) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		Objects.requireNonNull(request, "request must not be null");
+		CurrentUser currentUser = currentUserProvider.requireCurrentUser();
+
+		Claim existing = claimLifecycleService.getRequiredById(claimId);
+		if (!existing.getStatus().allowsReassignment()) {
+			throw new InvalidStateTransitionException(
+					"Cannot reassign claim in status " + existing.getStatus() + "."
+			);
+		}
+
+		Long previousOfficerId = existing.getCurrentOfficerId();
+		User targetOfficer = userService.findById(request.officerId()).orElse(null);
+		if (targetOfficer == null
+				|| !targetOfficer.isActive()
+				|| targetOfficer.getRole() != UserRole.OFFICER
+				|| Objects.equals(targetOfficer.getId(), previousOfficerId)) {
+			throw new BadRequestException(
+					INVALID_REASSIGNMENT_TARGET_CODE,
+					"Target user must be an active officer different from the currently assigned officer."
+			);
+		}
+
+		Claim reassignedClaim = claimLifecycleService.reassignAtomically(
+				claimId,
+				previousOfficerId,
+				targetOfficer.getId()
+		);
+
+		Instant now = Instant.now(clock);
+		ClaimAssignment previousActive = claimAssignmentRepository
+				.findByClaimIdAndAssignmentStatus(claimId, AssignmentStatus.ACTIVE)
+				.orElseThrow(() -> new ConflictException(
+						"CONCURRENT_MODIFICATION",
+						"Active assignment for claim " + claimId + " was modified concurrently."
+				));
+		previousActive.markReassigned(request.reason(), now);
+		// Flush REASSIGNED status before inserting the new ACTIVE row to satisfy uq_claim_assignments_claim_id_active.
+		claimAssignmentRepository.saveAndFlush(previousActive);
+
+		ClaimAssignment newActive = new ClaimAssignment(
+				reassignedClaim.getId(),
+				targetOfficer.getId(),
+				currentUser.id(),
+				now
+		);
+		claimAssignmentRepository.saveAndFlush(newActive);
+
+		Map<String, Object> auditDetails = new LinkedHashMap<>();
+		auditDetails.put("fromOfficerId", previousOfficerId);
+		auditDetails.put("toOfficerId", targetOfficer.getId());
+		auditDetails.put("reason", request.reason());
+		auditService.record(
+				AuditEntityType.CLAIM,
+				reassignedClaim.getId(),
+				AuditAction.CLAIM_REASSIGNED,
+				currentUser,
+				auditDetails
+		);
+
+		return claimService.toClaimDetail(reassignedClaim, currentUser);
+	}
+
+	/**
+	 * ASG-5 / ASG-6: returns full assignment history for a claim, newest first, for managers or eligible officers.
+	 */
+	@PreAuthorize("hasAnyRole('OFFICER', 'MANAGER')")
+	@Transactional(readOnly = true)
+	public List<ClaimAssignmentResponse> getAssignmentHistory(Long claimId) {
+		Objects.requireNonNull(claimId, "claimId must not be null");
+		CurrentUser currentUser = currentUserProvider.requireCurrentUser();
+		claimService.requireReadableClaim(claimId, currentUser);
+
+		List<ClaimAssignment> history = claimAssignmentRepository.findByClaimIdOrderByAssignedAtDescIdDesc(claimId);
+		if (history.isEmpty()) {
+			return List.of();
+		}
+
+		Set<Long> userIds = new LinkedHashSet<>();
+		for (ClaimAssignment entry : history) {
+			userIds.add(entry.getOfficerId());
+			userIds.add(entry.getAssignedBy());
+		}
+		Map<Long, User> usersById = userService.findAllByIds(userIds);
+
+		return history.stream()
+				.map(entry -> new ClaimAssignmentResponse(
+						entry.getId(),
+						toPersonSummary(entry.getOfficerId(), usersById),
+						toPersonSummary(entry.getAssignedBy(), usersById),
+						entry.getAssignedAt(),
+						entry.getReleasedAt(),
+						entry.getReleaseReason(),
+						entry.getAssignmentStatus()
+				))
+				.toList();
+	}
+
+	/**
+	 * ASG-6 / OQ-09: lists all active officers with their active claim counts for manager reassignment dialogs.
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional(readOnly = true)
+	public List<OfficerSummaryResponse> listActiveOfficers() {
+		List<User> officers = userService.findActiveOfficers();
+		if (officers.isEmpty()) {
+			return List.of();
+		}
+		List<Long> officerIds = officers.stream().map(User::getId).toList();
+		Map<Long, Long> activeCounts = claimLifecycleService.countActiveClaimsByOfficerIds(officerIds);
+
+		return officers.stream()
+				.map(officer -> new OfficerSummaryResponse(
+						officer.getId(),
+						officer.getName(),
+						officer.getEmail(),
+						activeCounts.getOrDefault(officer.getId(), 0L)
+				))
+				.toList();
+	}
+
+	private PersonSummaryResponse toPersonSummary(Long userId, Map<Long, User> usersById) {
+		User user = usersById.get(userId);
+		return new PersonSummaryResponse(userId, user != null ? user.getName() : "Unknown user");
 	}
 }

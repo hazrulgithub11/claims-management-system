@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:56 UTC+8 — Ticket 016 completed (claim release back to queue; Mandatory Tests #6 & #7 green).
+**Last updated:** 2026-11-29 17:59 UTC+8 — Phase 2B completed (Tickets 011–017 all green; Mandatory Tests #1, #3, #4, #6, #7, #8, #9 passing).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [017](tickets/017-manager-reassign-officers-list-and-assignment-history.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [018](tickets/018-documents-upload-list-download.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -53,7 +53,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 014 | Shared queue | ✅ | `GET /api/assignments/queue` (`AssignmentController`/`AssignmentService` delegating to `ClaimService.listPendingQueue`, `PENDING_ASSIGNMENT` only, oldest-first `createdAt ASC`, `type`/`market` filters, pagination); `AssignmentQueueIT` (2, incl. Mandatory Test #3) green |
 | 015 | Atomic pickup | ✅ | `ClaimAssignmentRepository`, `POST /api/claims/{id}/assign` (ADR-0005 conditional UPDATE via `ClaimLifecycleService.pickUpAtomically`, `ACTIVE` assignment row + partial-index 409 fallback, same-tx `CLAIM_ASSIGNED` audit); `AssignmentServiceTest` (1) + `ConcurrentPickupIT` (2, incl. Mandatory Test #4 with 2 threads + `CountDownLatch`) green |
 | 016 | Release claim | ✅ | `POST /api/claims/{id}/release` (`ReleaseClaimRequest` reason 5–1000 chars, officer-own + `UNDER_REVIEW` only per OQ-03, returns to `PENDING_ASSIGNMENT` with null officer, marks assignment `RELEASED` with reason/timestamp, audit `CLAIM_RELEASED`); `ClaimAssignmentTest` (2) + `ReleaseClaimIT` (3, incl. Mandatory Tests #6 & #7) green |
-| 017 | Manager reassign + officers list + assignment history | ⏳ | |
+| 017 | Manager reassign + officers list + assignment history | ✅ | `POST /api/claims/{id}/reassign` (conditional update on expected officer, `INVALID_REASSIGNMENT_TARGET` 400, flush `REASSIGNED` before new `ACTIVE`, audit `CLAIM_REASSIGNED`), `GET /api/users/officers` (`UserController` + batch active counts), `GET /api/claims/{id}/assignments` (newest-first, role-scoped); `ReassignAndHistoryIT` (3) green |
 | 018 | Documents upload / list / download | ⏳ | |
 | 019 | Request and respond to information | ⏳ | |
 | 020 | Approve and reject | ⏳ | |
@@ -78,6 +78,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 - 2026-11-29 — Planning: read original brief and owner's implementation spec; researched versions against official sources; wrote core docs, 12 ADRs, 9 feature specs, 36 tickets, issues.json.
 - 2026-11-29 — Phase 1 Foundation (Tickets 001–006): Docker Compose PG 17, Spring Boot 4.1.3 / Java 21 backend scaffold, Vite 8 / React 19 / Tailwind 4 / shadcn/ui frontend scaffold, Flyway V1 schema + 7 JPA entities, dev `StaffSeeder`, RFC 9457 `GlobalExceptionHandler` + `PageResponse<T>` (backend `./mvnw verify`: 15 unit/slice + 7 integration tests passing).
 - 2026-11-29 — Phase 2A Backend Core (Tickets 007, 009, 008, 010): JWT HS256 resource server + RBAC + CORS (`SecurityConfig`, `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`), append-only mandatory-tx `AuditService`/`AuditLogRepository`, `UserService` boundary + `/api/auth/{register,login,me}` endpoints + `AbstractIntegrationTest` auth helpers, and `ClaimTransition`/`Claim` state machine + `AllowedActionsCalculator` + `ClaimLifecycleService` (`./mvnw verify`: 254 unit/slice + 25 integration tests passing).
+- 2026-11-29 — Phase 2B Backend Core (Tickets 011–017): markets config (`GET /api/config/markets`), claim submission (`POST /api/claims`), role-scoped claim listing/detail (`GET /api/claims`, `GET /api/claims/{id}` with OQ-10 masking), atomic claim withdrawal (`POST /api/claims/{id}/withdraw`), shared queue (`GET /api/assignments/queue`), atomic pickup (`POST /api/claims/{id}/assign`), release (`POST /api/claims/{id}/release`), manager reassignment (`POST /api/claims/{id}/reassign`), active officers workload directory (`GET /api/users/officers`), and assignment history (`GET /api/claims/{id}/assignments`); Mandatory Tests #1, #3, #4, #6, #7, #8, #9 green (`./mvnw verify`: 264 unit/slice + 48 integration tests passing).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.

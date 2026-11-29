@@ -1,5 +1,7 @@
 package com.claimsplatform.assignments.api;
 
+import com.claimsplatform.assignments.api.dto.ClaimAssignmentResponse;
+import com.claimsplatform.assignments.api.dto.ReassignClaimRequest;
 import com.claimsplatform.assignments.api.dto.ReleaseClaimRequest;
 import com.claimsplatform.assignments.application.AssignmentService;
 import com.claimsplatform.claims.api.dto.ClaimDetailResponse;
@@ -7,6 +9,7 @@ import com.claimsplatform.claims.api.dto.ClaimSummaryResponse;
 import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.shared.api.PageResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,5 +50,18 @@ public class AssignmentController {
 			@Valid @RequestBody ReleaseClaimRequest request
 	) {
 		return ResponseEntity.ok(assignmentService.releaseClaim(id, request));
+	}
+
+	@PostMapping("/claims/{id}/reassign")
+	public ResponseEntity<ClaimDetailResponse> reassignClaim(
+			@PathVariable Long id,
+			@Valid @RequestBody ReassignClaimRequest request
+	) {
+		return ResponseEntity.ok(assignmentService.reassignClaim(id, request));
+	}
+
+	@GetMapping("/claims/{id}/assignments")
+	public ResponseEntity<List<ClaimAssignmentResponse>> getAssignmentHistory(@PathVariable Long id) {
+		return ResponseEntity.ok(assignmentService.getAssignmentHistory(id));
 	}
 }

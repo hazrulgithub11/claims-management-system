@@ -4,6 +4,7 @@ import com.claimsplatform.claims.domain.Claim;
 import com.claimsplatform.claims.domain.ClaimStatus;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -16,6 +17,24 @@ public interface ClaimRepository extends JpaRepository<Claim, Long>, JpaSpecific
 	Optional<Claim> findByClaimReference(String claimReference);
 
 	long countByCurrentOfficerIdAndStatusIn(Long currentOfficerId, Collection<ClaimStatus> statuses);
+
+	@Query("""
+			SELECT c.currentOfficerId AS officerId, COUNT(c) AS claimCount
+			  FROM Claim c
+			 WHERE c.currentOfficerId IN :officerIds
+			   AND c.status IN :statuses
+			 GROUP BY c.currentOfficerId
+			""")
+	List<OfficerClaimCount> countActiveClaimsByOfficerIds(
+			@Param("officerIds") Collection<Long> officerIds,
+			@Param("statuses") Collection<ClaimStatus> statuses
+	);
+
+	interface OfficerClaimCount {
+		Long getOfficerId();
+
+		long getClaimCount();
+	}
 
 	@Query(value = "SELECT nextval('claim_reference_seq')", nativeQuery = true)
 	long nextClaimReferenceNumber();

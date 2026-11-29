@@ -14,6 +14,7 @@ import com.claimsplatform.claims.domain.ClaimType;
 import com.claimsplatform.shared.error.ClaimAlreadyAssignedException;
 import com.claimsplatform.shared.security.CurrentUser;
 import com.claimsplatform.shared.security.CurrentUserProvider;
+import com.claimsplatform.users.application.UserService;
 import com.claimsplatform.users.domain.UserRole;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -39,6 +40,7 @@ class AssignmentServiceTest {
 				claimService,
 				lifecycleService,
 				assignmentRepository,
+				mock(UserService.class),
 				auditService,
 				currentUserProvider,
 				fixedClock

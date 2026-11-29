@@ -11,7 +11,10 @@ import com.claimsplatform.users.domain.UserRole;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -68,6 +71,24 @@ public class ClaimLifecycleService {
 	public long countActiveClaimsForOfficer(Long officerId) {
 		Objects.requireNonNull(officerId, "officerId must not be null");
 		return claimRepository.countByCurrentOfficerIdAndStatusIn(officerId, ALREADY_ASSIGNED_STATUSES);
+	}
+
+	/**
+	 * Batch-counts active (UNDER_REVIEW, INFORMATION_REQUESTED, APPROVED) claims per officer id.
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, Long> countActiveClaimsByOfficerIds(Collection<Long> officerIds) {
+		if (officerIds == null || officerIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, Long> counts = new LinkedHashMap<>();
+		for (ClaimRepository.OfficerClaimCount row : claimRepository.countActiveClaimsByOfficerIds(
+				officerIds,
+				ALREADY_ASSIGNED_STATUSES
+		)) {
+			counts.put(row.getOfficerId(), row.getClaimCount());
+		}
+		return counts;
 	}
 
 	/**
