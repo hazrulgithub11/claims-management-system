@@ -48,7 +48,7 @@ Defined once in [architecture.md §8.1](architecture.md#81-conventions-proposed)
 
 ### 2.5 Error handling
 - Throw domain exceptions from services; map them only in `GlobalExceptionHandler`.
-- Each error has a stable `code` (UPPER_SNAKE). Codes used so far: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `EMAIL_ALREADY_REGISTERED`, `CLAIM_NOT_FOUND`, `CLAIM_NOT_ASSIGNED_TO_YOU`, `INVALID_STATE_TRANSITION`, `CLAIM_ALREADY_ASSIGNED`, `CONCURRENT_MODIFICATION`, `INVALID_REASSIGNMENT_TARGET`, `DOCUMENTS_LOCKED`, `DOCUMENT_LIMIT_REACHED`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `INTERNAL_ERROR`. Add new codes to this list.
+- Each error has a stable `code` (UPPER_SNAKE). Codes used so far: `VALIDATION_FAILED`, `UNAUTHENTICATED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `EMAIL_ALREADY_REGISTERED`, `CLAIM_NOT_FOUND`, `DOCUMENT_NOT_FOUND`, `CLAIM_NOT_ASSIGNED_TO_YOU`, `INVALID_STATE_TRANSITION`, `CLAIM_ALREADY_ASSIGNED`, `CONCURRENT_MODIFICATION`, `INVALID_REASSIGNMENT_TARGET`, `DOCUMENTS_LOCKED`, `DOCUMENT_LIMIT_REACHED`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `INTERNAL_ERROR`. Add new codes to this list.
 - Unknown exceptions → 500 `INTERNAL_ERROR` with a generic `detail`; full stack trace only in server logs.
 
 ### 2.6 Validation
