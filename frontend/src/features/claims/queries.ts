@@ -110,6 +110,7 @@ export function useWithdrawClaim(claimId: number) {
         queryKey: claimKeys.timeline(claimId),
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['management'] })
     },
   })
 }
@@ -130,6 +131,7 @@ export function useRequestInformation(claimId: number) {
         queryKey: claimKeys.timeline(claimId),
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['management'] })
     },
   })
 }
@@ -153,6 +155,7 @@ export function useRespondInformation(claimId: number) {
         queryKey: claimKeys.timeline(claimId),
       })
       void queryClient.invalidateQueries({ queryKey: claimKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: ['management'] })
     },
   })
 }

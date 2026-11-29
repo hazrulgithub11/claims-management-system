@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 18:57 UTC+8 — Ticket 029 completed (officer overview, FIFO shared queue with 409 conflict handling, my assigned claims with status tabs/filters, assignment API/queries/history component; `npm run build` + `npm run lint` green).
+**Last updated:** 2026-11-29 19:00 UTC+8 — Ticket 030 completed (decisions API/schemas/mutations, Approve/Reject/Settle/RequestInfo/Release dialogs, OfficerAssessmentPage with allowedActions-gated toolbar, documents, info requests, assignment history, timeline, 403/404 handling; `npm run build` + `npm run lint` green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 3 — Frontend core) |
 
-**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [030](tickets/030-officer-assessment-page.md).
+**Current milestone:** Phase 3 — Frontend core. **Next ticket:** [031](tickets/031-manager-claims-search-and-claim-actions.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -66,7 +66,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 027 | Claimant overview, list, submit | ✅ | `features/claims/` (`types`, `api` with `URLSearchParams` repeatable status serialization, `queries` with `claimKeys`, `schemas` matching backend limits), `features/documents/` (`types`, `validation`, `api`), `ClaimantOverviewPage` (KPI cards, Action Needed banner, recent claims), `ClaimantClaimsPage` (status/type/market/sort filters, pagination), `SubmitClaimPage` (markets config + auto-currency badge, UTC date validation, optional post-creation document uploads); `npm run build` + `npm run lint` green |
 | 028 | Claimant claim detail (timeline, documents, info response, withdraw) | ✅ | `features/documents/` (`queries`, `DocumentList` with Axios blob download + JSON error-blob decoding, `DocumentUploadCard` gated by `UPLOAD_DOCUMENT`), `features/claims/components/` (`ClaimHeaderCard` respecting OQ-10, `ClaimTimeline`, `InformationRequestsSection` with open-request reply + upload/link `documentIds`), `ClaimantClaimDetailPage` (404 handling, `WITHDRAW`-gated `ConfirmDialog`, full query invalidation); `npm run build` + `npm run lint` green |
 | 029 | Officer queue and my claims | ✅ | `features/assignments/` (`types`, `api`, `queries` with `assignmentKeys` + cross-module invalidation, `AssignmentHistorySection`), `OfficerOverviewPage`, `OfficerQueuePage` (FIFO queue, type/market filters, atomic pickup with 409 `CLAIM_ALREADY_ASSIGNED` toast & immediate refresh), `OfficerMyClaimsPage` (status tabs, type/market/sort filters, pagination); `npm run build` + `npm run lint` green |
-| 030 | Officer assessment page | ⏳ | |
+| 030 | Officer assessment page | ✅ | `features/decisions/` (`types`, `schemas`, `api`, `queries` with full cross-module invalidation, reusable `ApproveClaimDialog`, `RejectClaimDialog`, `SettleClaimDialog`), `RequestInformationDialog`, `ReleaseClaimDialog`, `OfficerAssessmentPage` (`allowedActions`-driven toolbar, read-only documents download, info requests, assignment history, timeline, 403/404 handling); `npm run build` + `npm run lint` green |
 | 031 | Manager claims search and claim actions | ⏳ | |
 | 032 | Manager and team reports pages | ⏳ | |
 | 033 | Contract alignment + optional OpenAPI | ⏳ | |
