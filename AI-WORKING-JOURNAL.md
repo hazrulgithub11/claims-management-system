@@ -82,3 +82,12 @@
 - **Challenged:** —
 - **Overrode:** —
 - **Links:** [001](tickets/001-repo-skeleton-and-docker-compose-postgresql.md), [progress-tracker.md](progress-tracker.md)
+
+### 2026-11-29 17:38 — Phase 2A backend core (Spring Security 7.1 JWT nuances & BCrypt 72-byte UTF-8 check)
+- **Tool / agent:** Antigravity
+- **Asked:** Implement Tickets 007, 009, 008, and 010 in dependency order with full unit and Testcontainers PostgreSQL integration coverage.
+- **AI proposed / produced:** HS256 JWT resource server with RFC 9457 401/403 handlers (`SecurityConfig`), append-only mandatory-tx `AuditService` (`Propagation.MANDATORY`), `UserService` boundary + `/api/auth/{register,login,me}` with custom `@MaxUtf8Bytes(72)` Bean Validation constraint, and role-aware `ClaimTransition`/`Claim` state machine + `AllowedActionsCalculator` + `ClaimLifecycleService`.
+- **Accepted:** All ADR-0004, ADR-0011, ADR-0012, and OQ-01/02/03 defaults preserved.
+- **Challenged:** Observed two Spring Security 7.1 specifics during verification: (1) `JwtGrantedAuthoritiesConverter` appends `FACTOR_BEARER` alongside `ROLE_*` authorities, and (2) `Jwt.getIssuer()` attempts URL conversion so non-URL issuer `"claims-platform"` must be read via `getClaimAsString("iss")` (while `JwtValidators.createDefaultWithIssuer("claims-platform")` validates it directly). Also enforced UTF-8 byte length (not UTF-16 char count) for the 72-byte BCrypt password ceiling and trimmed `RegisterRequest`/`LoginRequest` emails in record compact constructors before `@Email` validation.
+- **Overrode:** —
+- **Links:** [007](tickets/007-security-configuration-jwt-resource-server-bcrypt-cors.md), [009](tickets/009-audit-module.md), [008](tickets/008-auth-endpoints-register-login-me.md), [010](tickets/010-claim-domain-and-state-machine.md)

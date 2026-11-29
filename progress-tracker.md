@@ -2,7 +2,7 @@
 
 > Update after every ticket (see [ai-workflow-rules.md §10](ai-workflow-rules.md#10-updating-the-tracker-and-the-journal)). Times in Asia/Kuala_Lumpur (UTC+8).
 
-**Last updated:** 2026-11-29 17:34 UTC+8 — Ticket 008 completed (auth endpoints: register, login, me).
+**Last updated:** 2026-11-29 17:38 UTC+8 — Phase 2A completed (Tickets 007, 009, 008, 010 all green).
 
 ## Overall status
 
@@ -15,7 +15,7 @@
 | GitHub issues created in `hazrulgithub11/claims-management-system` | ⏳ Not yet — owner to run the command in [tickets/README.md](tickets/README.md) |
 | Application code | 🔄 In progress (Phase 2 — Backend core) |
 
-**Current milestone:** Phase 2 — Backend core. **Next ticket:** [010](tickets/010-claim-domain-and-state-machine.md).
+**Current milestone:** Phase 2 — Backend core. **Next ticket:** [011](tickets/011-submit-claim-and-markets-config.md).
 
 **Build time used (assessment clock):** Started 2026-11-29 17:01 UTC+8 (~0.4 h of 5 h cap).
 
@@ -46,7 +46,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 | 007 | Security configuration (JWT resource server, BCrypt, CORS) | ✅ | `SecurityConfig` (HS256 resource server, fail-fast ≥32B secret, `roles`→`ROLE_*`, URL rules, CORS, RFC 9457 401/403 handlers), `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`; `JwtSecurityTest` (4) + `SecurityConfigIT` (6) green |
 | 008 | Auth endpoints (register, login, me) | ✅ | `UserService` boundary, `AuthController`/`AuthService`, DTOs + `@MaxUtf8Bytes(72)`, `AbstractIntegrationTest` auth helpers; `AuthValidationTest` (3) + `AuthEndpointsIT` (7 covering AC 1–8) green |
 | 009 | Audit module | ✅ | `AuditAction` (12 spec actions), append-only `AuditLogRepository` (`Repository<AuditLog, Long>`), `AuditService` (`@Transactional(MANDATORY)` + `findForClaim`); `AuditModuleIT` (4) proving jsonb persistence, rollback atomicity, mandatory tx & no delete/update methods |
-| 010 | Claim domain and state machine | ⏳ | |
+| 010 | Claim domain and state machine | ✅ | `ClaimStatus` helpers, role-aware `ClaimTransition` (incl. OQ-01 manager override), `Claim` domain mutation methods, `AllowedActionsCalculator`, `ClaimRepository` (sequence + atomic conditional updates), `ClaimLifecycleService`; `ClaimStateMachineTest` (228) + `AllowedActionsCalculatorTest` (4) + `ClaimLifecycleServiceIT` (1) green |
 | 011 | Submit claim + markets config | ⏳ | |
 | 012 | List and view claims (role-scoped) | ⏳ | |
 | 013 | Withdraw claim | ⏳ | |
@@ -77,6 +77,7 @@ Status keys: ⏳ todo · 🔄 in progress · ✅ done · ✂️ cut (reason in n
 ## Completed tasks
 - 2026-11-29 — Planning: read original brief and owner's implementation spec; researched versions against official sources; wrote core docs, 12 ADRs, 9 feature specs, 36 tickets, issues.json.
 - 2026-11-29 — Phase 1 Foundation (Tickets 001–006): Docker Compose PG 17, Spring Boot 4.1.3 / Java 21 backend scaffold, Vite 8 / React 19 / Tailwind 4 / shadcn/ui frontend scaffold, Flyway V1 schema + 7 JPA entities, dev `StaffSeeder`, RFC 9457 `GlobalExceptionHandler` + `PageResponse<T>` (backend `./mvnw verify`: 15 unit/slice + 7 integration tests passing).
+- 2026-11-29 — Phase 2A Backend Core (Tickets 007, 009, 008, 010): JWT HS256 resource server + RBAC + CORS (`SecurityConfig`, `JwtTokenService`, `CurrentUser`/`CurrentUserProvider`), append-only mandatory-tx `AuditService`/`AuditLogRepository`, `UserService` boundary + `/api/auth/{register,login,me}` endpoints + `AbstractIntegrationTest` auth helpers, and `ClaimTransition`/`Claim` state machine + `AllowedActionsCalculator` + `ClaimLifecycleService` (`./mvnw verify`: 254 unit/slice + 25 integration tests passing).
 
 ## Pending tasks (outside tickets)
 - Owner: review OPEN QUESTIONs below and confirm or change defaults.
@@ -99,7 +100,7 @@ None.
 | 7 Released → PENDING_ASSIGNMENT | ⏳ |
 | 8 Claimant withdraws pending | ⏳ |
 | 9 Can't withdraw assigned | ⏳ |
-| 10 Invalid transitions rejected | ⏳ |
+| 10 Invalid transitions rejected | 🔄 unit matrix done (`ClaimStateMachineTest`: 228 tests); API-level IT in 020 |
 | 11 Audit records created | 🔄 foundation done (`AuditModuleIT`); full action matrix in 035 |
 | 12 Settlement recorded correctly | ⏳ |
 
